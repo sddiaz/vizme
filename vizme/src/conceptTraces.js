@@ -1,0 +1,407 @@
+export const hashContacts = [
+  { key: 'Ada', value: 'Research' },
+  { key: 'Cleo', value: 'Product' },
+  { key: 'Leo', value: 'Finance' },
+  { key: 'Maya', value: 'Engineering' },
+];
+export const hashSlotCount = 5;
+export const hashKey = (key) =>
+  [...key].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % hashSlotCount;
+
+export function createHashTrace(target = 'Maya') {
+  const slots = Array.from({ length: hashSlotCount }, () => []);
+  const steps = [];
+  let comparisons = 0;
+  const record = (activeSlot, activeKey, detail, found = false) =>
+    steps.push({
+      slots: slots.map((bucket) => bucket.map((item) => ({ ...item }))),
+      activeSlot,
+      activeKey,
+      detail,
+      found,
+      comparisons,
+    });
+  record(null, null, 'Build an index so a contact can be found by name.');
+  for (const contact of hashContacts) {
+    const slot = hashKey(contact.key);
+    slots[slot].push(contact);
+    record(
+      slot,
+      contact.key,
+      `${contact.key} hashes to slot ${slot}. ${slots[slot].length > 1 ? 'This slot already holds a key, so keep both in its bucket.' : 'Place the key here.'}`,
+    );
+  }
+  const slot = hashKey(target);
+  record(slot, null, `Look up ${target}. The hash points directly to slot ${slot}.`);
+  for (const contact of slots[slot]) {
+    comparisons += 1;
+    const found = contact.key === target;
+    record(
+      slot,
+      contact.key,
+      found
+        ? `Found ${target}: ${contact.value}. The key distinguishes it from other entries in this bucket.`
+        : `${contact.key} is in the same bucket, but it is not ${target}. Check the next key.`,
+      found,
+    );
+    if (found) return steps;
+  }
+  record(slot, null, `${target} is not in this bucket, so the lookup is complete.`);
+  return steps;
+}
+
+export const arrayValues = [4, 7, 2, 9, 5, 8, 3];
+export function createWindowTrace(windowSize = 3) {
+  if (!Number.isInteger(windowSize) || windowSize < 1 || windowSize > arrayValues.length)
+    throw new Error('Invalid window size');
+  const steps = [
+    {
+      start: null,
+      size: windowSize,
+      sum: 0,
+      bestSum: 0,
+      bestStart: null,
+      detail: `Find the ${windowSize}-day stretch with the most visits.`,
+    },
+  ];
+  let sum = 0;
+  let bestSum = -Infinity;
+  let bestStart = null;
+  for (let index = 0; index < arrayValues.length; index += 1) {
+    sum += arrayValues[index];
+    if (index >= windowSize) sum -= arrayValues[index - windowSize];
+    if (index < windowSize - 1) continue;
+    const start = index - windowSize + 1;
+    if (sum > bestSum) {
+      bestSum = sum;
+      bestStart = start;
+    }
+    steps.push({
+      start,
+      size: windowSize,
+      sum,
+      bestSum,
+      bestStart,
+      detail: `Days ${start + 1}–${index + 1} total ${sum}. ${bestStart === start ? 'This is the best stretch so far.' : `The best remains ${bestSum}.`}`,
+    });
+  }
+  steps.push({
+    ...steps[steps.length - 1],
+    detail: `The busiest ${windowSize}-day stretch is days ${bestStart + 1}–${bestStart + windowSize}, with ${bestSum} visits.`,
+  });
+  return steps;
+}
+
+export const topoNodes = [
+  { id: 'A', label: 'Brief', x: 75, y: 110 },
+  { id: 'B', label: 'Assets', x: 75, y: 250 },
+  { id: 'C', label: 'Build', x: 250, y: 180 },
+  { id: 'D', label: 'Review', x: 430, y: 95 },
+  { id: 'E', label: 'Test', x: 430, y: 260 },
+  { id: 'F', label: 'Launch', x: 610, y: 180 },
+];
+export const topoEdges = [
+  ['A', 'C'],
+  ['B', 'C'],
+  ['C', 'D'],
+  ['C', 'E'],
+  ['D', 'F'],
+  ['E', 'F'],
+];
+export function createTopoTrace() {
+  const indegree = Object.fromEntries(topoNodes.map((node) => [node.id, 0]));
+  topoEdges.forEach(([, to]) => {
+    indegree[to] += 1;
+  });
+  const queue = topoNodes.map((node) => node.id).filter((id) => indegree[id] === 0);
+  const order = [];
+  const steps = [];
+  const record = (current, detail) =>
+    steps.push({
+      current,
+      queue: [...queue],
+      order: [...order],
+      indegree: { ...indegree },
+      detail,
+    });
+  record(null, 'Brief and Assets have no prerequisites, so both are ready.');
+  while (queue.length) {
+    const current = queue.shift();
+    order.push(current);
+    record(
+      current,
+      `${topoNodes.find((node) => node.id === current).label} can run now. Remove it from the dependency graph.`,
+    );
+    for (const [, to] of topoEdges.filter(([from]) => from === current)) {
+      indegree[to] -= 1;
+      if (indegree[to] === 0) queue.push(to);
+      record(
+        current,
+        `${topoNodes.find((node) => node.id === to).label} has ${indegree[to]} unmet prerequisite${indegree[to] === 1 ? '' : 's'}${indegree[to] === 0 ? ' and is now ready' : ''}.`,
+      );
+    }
+  }
+  record(
+    null,
+    order.length === topoNodes.length
+      ? `A valid order is ${order.map((id) => topoNodes.find((node) => node.id === id).label).join(' → ')}.`
+      : 'A dependency cycle prevents a complete order.',
+  );
+  return steps;
+}
+
+export const pathNodes = [
+  { id: 'A', x: 70, y: 175 },
+  { id: 'B', x: 245, y: 80 },
+  { id: 'C', x: 245, y: 270 },
+  { id: 'D', x: 440, y: 90 },
+  { id: 'E', x: 440, y: 270 },
+  { id: 'F', x: 625, y: 175 },
+];
+export const pathEdges = [
+  ['A', 'B', 4],
+  ['A', 'C', 2],
+  ['C', 'B', 1],
+  ['B', 'D', 5],
+  ['C', 'D', 8],
+  ['C', 'E', 10],
+  ['D', 'E', 2],
+  ['D', 'F', 6],
+  ['E', 'F', 3],
+];
+export function createShortestTrace(start = 'A', target = 'F') {
+  const ids = pathNodes.map((node) => node.id);
+  if (!ids.includes(start) || !ids.includes(target)) throw new Error('Unknown node');
+  const distance = Object.fromEntries(ids.map((id) => [id, Infinity]));
+  const previous = {};
+  const settled = [];
+  const steps = [];
+  distance[start] = 0;
+  const record = (current, edge, detail, path = []) =>
+    steps.push({
+      current,
+      edge,
+      detail,
+      path: [...path],
+      settled: [...settled],
+      distance: { ...distance },
+    });
+  record(null, null, `Start at ${start} with a cost of 0. Other costs are still unknown.`);
+  while (settled.length < ids.length) {
+    const candidates = ids.filter((id) => !settled.includes(id));
+    const current = candidates.reduce(
+      (best, id) => (distance[id] < distance[best] ? id : best),
+      candidates[0],
+    );
+    if (!Number.isFinite(distance[current])) break;
+    settled.push(current);
+    record(
+      current,
+      null,
+      `Settle ${current} at cost ${distance[current]}. No cheaper route to it remains.`,
+    );
+    if (current === target) break;
+    for (const [from, to, weight] of pathEdges.filter(
+      ([from, to]) => from === current || to === current,
+    )) {
+      const neighbor = from === current ? to : from;
+      if (settled.includes(neighbor)) continue;
+      const candidate = distance[current] + weight;
+      if (candidate < distance[neighbor]) {
+        distance[neighbor] = candidate;
+        previous[neighbor] = current;
+      }
+      record(
+        current,
+        [current, neighbor],
+        `Check ${current} → ${neighbor} (cost ${weight}). ${candidate === distance[neighbor] ? `Best known cost to ${neighbor}: ${distance[neighbor]}.` : `Keep the cheaper cost ${distance[neighbor]}.`}`,
+      );
+    }
+  }
+  const path = [];
+  if (Number.isFinite(distance[target])) {
+    for (let node = target; node; node = previous[node]) path.unshift(node);
+  }
+  record(
+    target,
+    null,
+    path.length
+      ? `The cheapest route is ${path.join(' → ')} at total cost ${distance[target]}.`
+      : `${target} cannot be reached.`,
+    path,
+  );
+  return steps;
+}
+
+export const scoreStream = [21, 14, 33, 9, 27, 40, 18];
+export function createHeapTrace(limit = 3) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > scoreStream.length)
+    throw new Error('Invalid heap size');
+  const heap = [];
+  const steps = [];
+  const record = (seen, active, detail) => steps.push({ seen, active, heap: [...heap], detail });
+  record(0, null, `Keep the top ${limit} scores without sorting the whole stream.`);
+  for (let index = 0; index < scoreStream.length; index += 1) {
+    const score = scoreStream[index];
+    let detail;
+    if (heap.length < limit) {
+      heap.push(score);
+      let child = heap.length - 1;
+      while (child > 0) {
+        const parent = Math.floor((child - 1) / 2);
+        if (heap[parent] <= heap[child]) break;
+        [heap[parent], heap[child]] = [heap[child], heap[parent]];
+        child = parent;
+      }
+      detail = `Add ${score}. The smallest kept score stays at the root.`;
+    } else if (score > heap[0]) {
+      const removed = heap[0];
+      heap[0] = score;
+      let parent = 0;
+      while (true) {
+        const left = parent * 2 + 1;
+        const right = left + 1;
+        if (left >= heap.length) break;
+        const smallest = right < heap.length && heap[right] < heap[left] ? right : left;
+        if (heap[parent] <= heap[smallest]) break;
+        [heap[parent], heap[smallest]] = [heap[smallest], heap[parent]];
+        parent = smallest;
+      }
+      detail = `${score} beats the smallest kept score, ${removed}. Replace the root and restore the heap.`;
+    } else {
+      detail = `${score} does not beat the smallest kept score, ${heap[0]}. Discard it.`;
+    }
+    record(index + 1, score, detail);
+  }
+  record(
+    scoreStream.length,
+    null,
+    `The top ${limit} scores are ${[...heap].sort((a, b) => b - a).join(', ')}.`,
+  );
+  return steps;
+}
+
+export const unionNodes = [
+  { id: 'A', x: 100, y: 90 },
+  { id: 'B', x: 290, y: 65 },
+  { id: 'C', x: 480, y: 95 },
+  { id: 'D', x: 480, y: 270 },
+  { id: 'E', x: 290, y: 295 },
+  { id: 'F', x: 100, y: 260 },
+];
+export const unionEdges = [
+  ['A', 'B'],
+  ['C', 'D'],
+  ['B', 'C'],
+  ['E', 'F'],
+  ['D', 'E'],
+];
+export function createUnionTrace() {
+  const parent = Object.fromEntries(unionNodes.map((node) => [node.id, node.id]));
+  const rank = Object.fromEntries(unionNodes.map((node) => [node.id, 0]));
+  const steps = [];
+  function find(id) {
+    if (parent[id] !== id) parent[id] = find(parent[id]);
+    return parent[id];
+  }
+  function record(edge, connected, detail) {
+    const group = Object.fromEntries(unionNodes.map((node) => [node.id, find(node.id)]));
+    steps.push({
+      edge,
+      connected: [...connected],
+      group,
+      detail,
+      groupCount: new Set(Object.values(group)).size,
+    });
+  }
+  const connected = [];
+  record(null, connected, 'Each station begins in its own connected group.');
+  for (const [from, to] of unionEdges) {
+    const left = find(from),
+      right = find(to);
+    record([from, to], connected, `Add ${from}–${to}. Their group roots are ${left} and ${right}.`);
+    if (left !== right) {
+      if (rank[left] < rank[right]) parent[left] = right;
+      else if (rank[left] > rank[right]) parent[right] = left;
+      else {
+        parent[right] = left;
+        rank[left] += 1;
+      }
+    }
+    connected.push([from, to]);
+    record(
+      [from, to],
+      connected,
+      left === right
+        ? `${from} and ${to} were already connected.`
+        : `Merge the two groups. There are now ${new Set(unionNodes.map((node) => find(node.id))).size} groups.`,
+    );
+  }
+  record(null, connected, 'All six stations now belong to one connected group.');
+  return steps;
+}
+
+export const tspNodes = [
+  { id: 'A', x: 120, y: 70, gridX: 1, gridY: 1 },
+  { id: 'B', x: 390, y: 70, gridX: 5, gridY: 1 },
+  { id: 'C', x: 585, y: 285, gridX: 8, gridY: 6 },
+  { id: 'D', x: 325, y: 242, gridX: 4, gridY: 5 },
+  { id: 'E', x: 195, y: 156, gridX: 2, gridY: 3 },
+];
+export const tspDistance = (a, b) => Math.round(Math.hypot(a.gridX - b.gridX, a.gridY - b.gridY));
+function permutations(items) {
+  if (!items.length) return [[]];
+  return items.flatMap((item, index) =>
+    permutations(items.filter((_, position) => position !== index)).map((rest) => [item, ...rest]),
+  );
+}
+export function createTspTrace(method = 'nearest') {
+  if (!['nearest', 'optimal'].includes(method)) throw new Error('Unknown TSP method');
+  const start = tspNodes[0];
+  const cost = (route) =>
+    route.slice(1).reduce((total, node, index) => total + tspDistance(route[index], node), 0);
+  let route;
+  if (method === 'optimal') {
+    route = permutations(tspNodes.slice(1))
+      .map((stops) => [start, ...stops, start])
+      .reduce(
+        (best, candidate) => (!best || cost(candidate) < cost(best) ? candidate : best),
+        null,
+      );
+  } else {
+    const remaining = tspNodes.slice(1);
+    route = [start];
+    while (remaining.length) {
+      remaining.sort(
+        (a, b) =>
+          tspDistance(route[route.length - 1], a) - tspDistance(route[route.length - 1], b) ||
+          a.id.localeCompare(b.id),
+      );
+      route.push(remaining.shift());
+    }
+    route.push(start);
+  }
+  const steps = [
+    {
+      path: ['A'],
+      cost: 0,
+      detail:
+        method === 'nearest'
+          ? 'Start at A. Repeatedly visit the closest unvisited stop.'
+          : 'Compare every possible tour for this small map; show the shortest one.',
+    },
+  ];
+  for (let index = 1; index < route.length; index += 1) {
+    const path = route.slice(0, index + 1).map((node) => node.id);
+    const total = cost(route.slice(0, index + 1));
+    steps.push({
+      path,
+      cost: total,
+      detail:
+        index === route.length - 1
+          ? `Return to A. This ${method === 'nearest' ? 'quick' : 'optimal'} tour costs ${total}.`
+          : `Travel ${route[index - 1].id} → ${route[index].id} for ${tspDistance(route[index - 1], route[index])}. Total so far: ${total}.`,
+    });
+  }
+  return steps;
+}
