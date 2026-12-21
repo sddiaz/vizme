@@ -44,7 +44,7 @@ test('monotonic stack study opens from the topic index', () => {
 test('trie prefix study opens from the topic index', () => {
   render(<App />);
   fireEvent.click(screen.getByRole('link', { name: /open tries/i }));
-  expect(screen.getByText('Tries')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Tries', level: 1 })).toBeInTheDocument();
 });
 
 test('manual sorting announces completion after the last swap', () => {
@@ -87,9 +87,31 @@ test.each(topics.map((topic) => [topic.id, topic.name]))(
     expect(screen.getByRole('heading', { name, level: 1 })).toBeInTheDocument();
     if (id === 'sorting')
       expect(screen.getByRole('button', { name: /watch the algorithm/i })).toBeInTheDocument();
-    else expect(screen.getByRole('slider', { name: 'Trace step' })).toBeInTheDocument();
+    else
+      expect(
+        screen.queryByRole('slider', { name: 'Trace step' }) ||
+          screen.queryByRole('button', { name: /start over/i }),
+      ).toBeInTheDocument();
   },
 );
+
+test('the how-it-works tour opens from the navigation and links to lessons', () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('link', { name: 'How it works' }));
+  expect(window.location.pathname).toBe('/guide');
+  expect(
+    screen.getByRole('heading', { name: 'How a Vizme lesson works.', level: 1 }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('link', { name: 'Binary trees ↗' }));
+  expect(screen.getByRole('heading', { name: 'Binary trees', level: 1 })).toBeInTheDocument();
+});
+
+test('searching starts hands-on: opening a card reveals its value', () => {
+  window.history.replaceState(null, '', '/searching');
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: 'Card 5: face down' }));
+  expect(screen.getByRole('button', { name: /Card 5: holds 13/ })).toBeInTheDocument();
+});
 
 test('interview code switches languages', () => {
   window.history.replaceState(null, '', '/stacks');

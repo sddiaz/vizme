@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { LessonDeepDive, LessonIntro } from './LessonGuide';
+import { useCursorGoal } from './StudyControls';
+import LessonTour from './LessonTour';
 import './App.css';
 import { sortingAlgorithms, createSortingTrace } from './sortingTrace';
 import Explore from './Explore';
@@ -25,6 +28,7 @@ const routeAliases = {
 };
 const routePaths = {
   explore: '/',
+  guide: '/guide',
   sorting: '/sorting',
   search: '/searching',
   graph: '/graph-traversal',
@@ -35,6 +39,7 @@ const routePaths = {
 function viewFromPath() {
   const slug = window.location.pathname.replace(/^\/+|\/+$/g, '');
   if (!slug) return 'explore';
+  if (slug === 'guide') return 'guide';
   if (!topics.some((topic) => topic.id === slug)) return 'explore';
   return routeAliases[slug] || slug;
 }
@@ -54,6 +59,15 @@ function App() {
   const isField = mode === 'field';
   const visibleValues = isField ? step.values : cards;
   const sorted = cards.every((value, index) => index === 0 || cards[index - 1] <= value);
+  const goal = useCursorGoal(
+    isField
+      ? `Press ▶ Play or → to watch ${algorithm.name.toLowerCase()} sort the cards`
+      : sorted
+        ? 'Sorted! Press Shuffle to try again, or watch an algorithm do it.'
+        : selected === null
+          ? 'Put the cards in order, smallest to largest. Click a card to pick it up.'
+          : 'Now click the card to swap it with.',
+  );
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -158,39 +172,19 @@ function App() {
             Explore
           </a>
           <a
-            className={view === 'sorting' ? 'nav-active nav-button' : 'nav-button'}
-            href="/sorting"
-            onClick={(event) => followLink(event, 'sorting')}
+            className={view === 'guide' ? 'nav-active nav-button' : 'nav-button'}
+            href="/guide"
+            onClick={(event) => followLink(event, 'guide')}
           >
-            01 / Sorting
+            How it works
           </a>
           <a
-            className={view === 'search' ? 'nav-active nav-button' : 'nav-button'}
-            href="/searching"
-            onClick={(event) => followLink(event, 'search')}
+            className="nav-button nav-external"
+            href="https://www.linkedin.com/in/santiagoddiaz/"
+            target="_blank"
+            rel="noreferrer"
           >
-            02 / Searching
-          </a>
-          <a
-            className={view === 'graph' ? 'nav-active nav-button' : 'nav-button'}
-            href="/graph-traversal"
-            onClick={(event) => followLink(event, 'graph')}
-          >
-            03 / Graphs
-          </a>
-          <a
-            className={view === 'stack' ? 'nav-active nav-button' : 'nav-button'}
-            href="/stacks"
-            onClick={(event) => followLink(event, 'stack')}
-          >
-            04 / Stacks
-          </a>
-          <a
-            className={view === 'trie' ? 'nav-active nav-button' : 'nav-button'}
-            href="/tries"
-            onClick={(event) => followLink(event, 'trie')}
-          >
-            05 / Tries
+            LinkedIn ↗
           </a>
         </nav>
         <span className="edition">
@@ -200,6 +194,8 @@ function App() {
 
       {view === 'explore' ? (
         <Explore onOpenTopic={navigateTo} />
+      ) : view === 'guide' ? (
+        <LessonTour onOpenTopic={navigateTo} />
       ) : view === 'graph' ? (
         <GraphStudy />
       ) : view === 'search' ? (
@@ -236,6 +232,7 @@ function App() {
             </div>
           </div>
 
+          <LessonIntro topicId="sorting" />
           <div className="work-grid">
             <section
               className="stage-panel"
@@ -267,12 +264,15 @@ function App() {
                   const y = (event.clientY - bounds.top) / bounds.height - 0.5;
                   event.currentTarget.style.setProperty('--tilt-y', `${(x * 7).toFixed(2)}deg`);
                   event.currentTarget.style.setProperty('--tilt-x', `${(-y * 5).toFixed(2)}deg`);
+                  goal.handlers.onPointerMove(event);
                 }}
                 onPointerLeave={(event) => {
                   event.currentTarget.style.setProperty('--tilt-y', '0deg');
                   event.currentTarget.style.setProperty('--tilt-x', '0deg');
+                  goal.handlers.onPointerLeave(event);
                 }}
               >
+                {goal.overlay}
                 <div className="paper-assembly">
                   <div className="paper-layer paper-layer-back" aria-hidden="true" />
                   <div className="paper-layer paper-layer-middle" aria-hidden="true" />
@@ -474,6 +474,7 @@ function App() {
               )}
             </aside>
           </div>
+          <LessonDeepDive topicId="sorting" />
           <details className="sorting-reference">
             <summary>
               Methods worth knowing <span>10 SORTING APPROACHES ↗</span>

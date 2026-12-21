@@ -1599,9 +1599,13 @@ h2 {
   }
 }
 
-@media (max-width: 780px) {
-  .topnav .nav-button:not(.nav-active):not(:first-child) {
-    display: none;
+@media (max-width: 480px) {
+  .topnav {
+    gap: 10px;
+  }
+  .topnav .nav-button {
+    font-size: 9px;
+    letter-spacing: 0.04em;
   }
 }
 /* Reduce visual noise in the sorting exercise and state its goal clearly. */
@@ -2293,10 +2297,32 @@ h2 {
 }
 .practice-links ul {
   margin: 0;
-  padding-left: 20px;
+  padding: 0;
+  list-style: none;
 }
 .practice-links li {
-  margin: 8px 0;
+  margin: 0;
+}
+.practice-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+.practice-text {
+  min-width: 0;
+}
+.practice-text a {
+  font-weight: 700;
+}
+.practice-text span {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft);
 }
 .practice-links a {
   color: var(--teal-deep);
@@ -2423,5 +2449,636 @@ h2 {
   }
   .pattern-cell strong {
     font-size: 26px;
+  }
+}
+
+/* Lesson guide: "before you watch" and "after you watch" teaching sections */
+.lesson-guide {
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  padding: 24px clamp(18px, 3vw, 32px) 28px;
+}
+.lesson-guide-intro {
+  margin: 0 0 24px;
+}
+.lesson-guide-after {
+  margin-top: 24px;
+}
+.lesson-guide .note-kicker {
+  display: block;
+  margin: 0 0 6px;
+}
+.guide-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px clamp(24px, 4vw, 56px);
+}
+.guide-columns + .guide-columns,
+.guide-aside + .guide-columns {
+  margin-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.guide-block h2,
+.guide-aside h2 {
+  margin: 18px 0 10px;
+  font-size: clamp(20px, 2vw, 26px);
+  letter-spacing: -0.03em;
+}
+.guide-block p,
+.guide-aside p,
+.guide-list {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.guide-list {
+  padding-left: 20px;
+}
+.guide-list li {
+  margin: 0 0 8px;
+}
+.guide-list li::marker {
+  color: var(--orange);
+}
+.guide-note {
+  color: var(--ink-soft) !important;
+  font-size: 14px !important;
+}
+.guide-aside {
+  margin-top: 8px;
+  padding: 4px 20px 12px;
+  border-left: 3px solid var(--orange);
+  background: var(--paper);
+}
+.guide-tables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 40px;
+  margin-top: 8px;
+}
+.guide-table {
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 0 0 12px;
+  width: 100%;
+}
+.guide-tables .guide-table {
+  width: auto;
+  min-width: 180px;
+}
+.guide-table caption {
+  caption-side: top;
+  text-align: left;
+  font:
+    bold 11px 'Courier New',
+    monospace;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  padding-bottom: 8px;
+}
+.guide-table th,
+.guide-table td {
+  border-top: 1px solid var(--rule);
+  padding: 8px 12px 8px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.guide-table thead th {
+  border-top: 0;
+  font:
+    bold 11px 'Courier New',
+    monospace;
+  letter-spacing: 0.06em;
+  color: var(--teal-deep);
+}
+.guide-table tbody th {
+  font-weight: 400;
+  color: var(--ink);
+}
+.guide-table td {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  color: var(--teal-deep);
+  white-space: nowrap;
+}
+.guide-cost td {
+  white-space: normal;
+}
+.guide-tables .guide-table td {
+  text-align: center;
+}
+.practice-difficulty {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid;
+  border-radius: 3px;
+  font:
+    bold 11px 'Courier New',
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.practice-easy {
+  color: #1f5b33;
+  background: #dcefdf;
+  border-color: #4f8a5e;
+}
+.practice-medium {
+  color: #6b4d00;
+  background: #f6e9bf;
+  border-color: #b8922e;
+}
+.practice-hard {
+  color: #7a2418;
+  background: #f4d9d3;
+  border-color: #b75c4b;
+}
+.code-bonus {
+  border-top: 1px solid var(--ink);
+}
+.code-bonus .code-example-intro {
+  padding-top: 20px;
+}
+@media (max-width: 780px) {
+  .guide-columns {
+    grid-template-columns: 1fr;
+  }
+  .guide-columns + .guide-columns,
+  .guide-aside + .guide-columns {
+    border-top: 0;
+  }
+}
+
+/* Shared lesson controls: mode switch, choice chips, custom input */
+.study-controls {
+  display: grid;
+  gap: 14px;
+  margin: 20px 28px 4px;
+}
+.study-controls .algorithm-select {
+  margin: 0;
+}
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--ink);
+}
+.mode-switch button {
+  border: 0;
+  background: transparent;
+  padding: 10px 8px;
+  font:
+    bold 12px 'Courier New',
+    monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.mode-switch button + button {
+  border-left: 1px solid var(--ink);
+}
+.mode-switch button[aria-pressed='true'] {
+  background: var(--teal-deep);
+  color: var(--panel);
+}
+.choice-label {
+  display: block;
+  margin-bottom: 6px;
+  font:
+    bold 11px 'Courier New',
+    monospace;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+.choice-chips div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.choice-chips button {
+  min-width: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    bold 13px 'Courier New',
+    monospace;
+  cursor: pointer;
+}
+.choice-chips button[aria-pressed='true'] {
+  border-color: var(--orange);
+  background: #f3d9cb;
+}
+.list-input label {
+  display: block;
+}
+.list-input input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px 'Courier New',
+    monospace;
+}
+.list-input input[aria-invalid='true'] {
+  border-color: var(--orange);
+}
+.list-input button {
+  margin-top: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font:
+    bold 12px 'Courier New',
+    monospace;
+  cursor: pointer;
+}
+.list-input p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.list-input-hint {
+  color: var(--ink-soft);
+}
+.list-input-error {
+  color: #9b3220;
+  font-weight: 700;
+}
+.study-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* Searching: face-down cards */
+button.search-card {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button.search-card:disabled {
+  cursor: default;
+}
+button.search-card:not(:disabled):hover {
+  border-color: var(--orange);
+  transform: translateZ(14px) translateY(-6px);
+}
+.search-card {
+  flex-direction: column;
+  gap: 6px;
+}
+.search-card-position {
+  font:
+    bold 10px 'Courier New',
+    monospace;
+  color: var(--ink-soft);
+}
+.search-card.is-hidden {
+  background: repeating-linear-gradient(135deg, #d9d4c4 0 6px, #e7e2d4 6px 12px);
+}
+.search-card.is-hidden .card-value {
+  color: var(--ink-soft);
+}
+
+/* Clickable SVG nodes */
+.is-clickable {
+  cursor: pointer;
+}
+.is-clickable:hover .graph-node-face,
+.is-clickable:focus-visible .graph-node-face {
+  stroke: var(--orange);
+  stroke-width: 4px;
+}
+.is-clickable:focus {
+  outline: none;
+}
+.node-tag {
+  font:
+    bold 11px 'Courier New',
+    monospace !important;
+  fill: var(--orange) !important;
+  letter-spacing: 0.06em;
+}
+.graph-node.is-wrong .graph-node-face {
+  stroke: #9b3220;
+  stroke-width: 4px;
+}
+
+/* Pattern lessons: headings, saved groups, and the buy-day tag */
+.pattern-stage {
+  flex-direction: column;
+  gap: 14px;
+}
+.pattern-heading {
+  font:
+    bold 11px 'Courier New',
+    monospace;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+.pattern-recorded {
+  width: min(95%, 720px);
+  text-align: center;
+}
+.pattern-recorded p {
+  margin: 6px 0 0;
+  font:
+    15px 'Courier New',
+    monospace;
+  word-spacing: 0.4em;
+  line-height: 1.7;
+}
+.pattern-empty {
+  font:
+    14px 'Courier New',
+    monospace;
+  color: var(--ink-soft);
+}
+.pattern-cell-marked {
+  border-color: var(--teal-deep);
+  box-shadow: 3px 4px 0 var(--teal-deep);
+}
+.pattern-tag {
+  color: var(--teal-deep) !important;
+}
+.array-index {
+  font:
+    10px 'Courier New',
+    monospace;
+  color: var(--ink-soft);
+}
+.union-node.is-picked .graph-node-face {
+  stroke: var(--orange);
+  stroke-width: 5px;
+}
+.hash-math {
+  display: block;
+  margin-top: 6px;
+  font:
+    13px 'Courier New',
+    monospace;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.hash-math sub {
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+.hash-target {
+  flex-wrap: wrap;
+}
+.hash-target > .hash-math {
+  flex-basis: 100%;
+  margin-left: 0;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.hash-math b {
+  color: var(--orange);
+}
+.graph-node.is-picked .graph-node-face {
+  stroke: var(--orange);
+  stroke-width: 5px;
+}
+
+/* Goal hint that follows the mouse over a visualization */
+.cursor-goal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 15;
+  max-width: 250px;
+  padding: 7px 10px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+  font:
+    bold 13px/1.35 Arial,
+    sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.cursor-goal.is-visible {
+  opacity: 0.94;
+}
+.stage-goal {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+  margin: 0;
+  font:
+    bold 13px/1.4 Arial,
+    sans-serif;
+  color: var(--ink);
+}
+.stage-goal span {
+  margin-right: 6px;
+  padding: 2px 6px;
+  background: var(--orange);
+  color: var(--panel);
+  font:
+    bold 10px 'Courier New',
+    monospace;
+  letter-spacing: 0.08em;
+}
+/* With a mouse, the goal follows the cursor; keep the static line for screen readers only. */
+@media (hover: hover) and (pointer: fine) {
+  .stage-goal {
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .cursor-goal {
+    display: none;
+  }
+}
+/* Controls inside the notes panel already have their own spacing. */
+.study-controls .note-kicker {
+  margin: 0;
+}
+.input-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.input-panel h3 {
+  margin: 0;
+  font:
+    400 20px Georgia,
+    serif;
+  letter-spacing: -0.02em;
+}
+.input-panel > p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+@media (hover: none), (pointer: coarse) {
+  .paper-stage {
+    padding-top: 48px;
+  }
+}
+
+/* "How it works" tour page */
+.nav-external {
+  color: var(--teal-deep);
+}
+.tour .lede a {
+  color: var(--teal-deep);
+}
+.tour-steps {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+.tour-step {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 24px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.tour-number {
+  font:
+    400 40px Georgia,
+    serif;
+  color: var(--orange);
+  line-height: 1;
+}
+.tour-body h2 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 2.2vw, 30px);
+}
+.tour-body p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.tour-sample {
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  padding: 14px 18px;
+}
+.tour-sample .note-kicker {
+  display: block;
+  margin: 0 0 8px;
+}
+.tour-sample p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.tour-code {
+  margin: 0;
+  font:
+    14px/1.5 'Courier New',
+    monospace;
+  white-space: pre-wrap;
+}
+.tour-practice {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tour-practice li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.tour-practice strong {
+  color: var(--ink);
+}
+.tour-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  margin-top: 48px;
+  padding: 26px clamp(18px, 3vw, 32px);
+  border: 1px solid var(--ink);
+  background: var(--panel);
+}
+.tour-panel .note-kicker {
+  display: block;
+  margin: 0 0 6px;
+}
+.tour-panel h2 {
+  margin: 0 0 12px;
+  font-size: clamp(22px, 2.2vw, 30px);
+}
+.tour-panel p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.tour-map {
+  margin-top: 48px;
+}
+.tour-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.tour-group h3 {
+  margin: 0 0 4px;
+  font:
+    400 22px Georgia,
+    serif;
+}
+.tour-group p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.tour-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tour-group li {
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.tour-group a {
+  color: var(--teal-deep);
+  font-weight: 700;
+  text-decoration: none;
+}
+@media (max-width: 900px) {
+  .tour-step {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .tour-sample {
+    grid-column: 2;
+  }
+  .tour-panel,
+  .tour-groups {
+    grid-template-columns: 1fr;
   }
 }

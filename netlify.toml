@@ -5,3 +5,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Single-page app: send every path (such as /sorting or /guide) to index.html,
+# so opening or refreshing a lesson URL does not 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

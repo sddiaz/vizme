@@ -43,6 +43,34 @@ const definitions = {
   greedy: 'Always take the best-looking choice right now, without reconsidering earlier choices.',
   overlap: 'When two time slots share some of the same time.',
   cycle: 'A chain that loops back to where it started, so it never ends.',
+  recursion:
+    'When a function solves a problem by calling itself on a smaller piece of the same problem.',
+  'base case':
+    'The smallest version of a problem, answered directly so recursion knows when to stop.',
+  recurrence: 'A rule that builds a new answer from answers you already have.',
+  subproblem: 'A smaller version of the problem you are solving.',
+  invariant:
+    'A fact that stays true at every step of an algorithm. It is how you know the result is right.',
+  'directed graph': 'A graph whose connections are one-way arrows.',
+  dag: 'A directed acyclic graph: one-way arrows and no way to loop back to where you started.',
+  'in-degree':
+    'The number of arrows pointing into an item. Here, its number of unmet prerequisites.',
+  'weighted graph': 'A graph where every connection has a cost, such as distance or travel time.',
+  relaxing:
+    'Checking whether a route through the current place is cheaper than the best one known, and updating it if so.',
+  amortized:
+    'Averaged over a whole run. One step may be slow, but the total stays low, so each step is cheap on average.',
+  'stable sort': 'A sort that keeps equal values in the order they started in.',
+  pointer: 'A stored reference that says where another item lives.',
+  null: 'A special value meaning “nothing here”, such as the end of a linked list.',
+  leaf: 'An item in a tree with nothing below it.',
+  subtree: 'An item in a tree together with everything below it.',
+  contiguous: 'Side by side, with no gaps.',
+  memoization:
+    'Saving the result of a function call so the same call can reuse it instead of recomputing.',
+  'np-hard':
+    'A group of problems with no known fast method that works for every input. Fast methods only approximate.',
+  'adjacency list': 'For each item in a graph, a list of the items it connects to.',
   dependency: 'Something that must happen before another thing can happen.',
   prerequisite: 'Something you need to finish before you can start the next thing.',
   'path compression and rank':
@@ -148,6 +176,18 @@ function Term({ text, definition }) {
       </span>
     </span>
   );
+}
+
+const extraDefinitions = {
+  'big-o':
+    'A way to describe how the work grows as the input grows, ignoring small details. O(1): the same work at any size. O(log n): doubling the input adds about one step. O(n): double the input, double the work. O(n²): double the input, four times the work.',
+};
+
+// Explain a specific phrase that the automatic matcher would not pick up.
+export function GlossaryTerm({ term, children }) {
+  const definition = extraDefinitions[term] || definitions[term];
+  if (!definition) return children;
+  return <Term text={children} definition={definition} />;
 }
 
 // Underline each jargon term the first time it appears in a string, so a sentence is

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { codeExamples } from './codeExamples';
 import { sortingCode } from './sortingCode';
+import { practiceFor } from './LessonGuide';
 
 const languages = [
   { id: 'cpp', label: 'C++20' },
@@ -38,105 +39,40 @@ function Snippet({ code, label }) {
   );
 }
 
-const practice = {
-  'dynamic-programming': [
-    ['Climbing Stairs', 'climbing-stairs'],
-    ['Coin Change', 'coin-change'],
-  ],
-  'grid-dp': [
-    ['Unique Paths', 'unique-paths'],
-    ['Longest Common Subsequence', 'longest-common-subsequence'],
-  ],
-  backtracking: [
-    ['Subsets', 'subsets'],
-    ['Combination Sum', 'combination-sum'],
-  ],
-  greedy: [
-    ['Best Time to Buy and Sell Stock', 'best-time-to-buy-and-sell-stock'],
-    ['Jump Game', 'jump-game'],
-  ],
-  intervals: [
-    ['Merge Intervals', 'merge-intervals'],
-    ['Insert Interval', 'insert-interval'],
-  ],
-  'bit-manipulation': [
-    ['Single Number', 'single-number'],
-    ['Number of 1 Bits', 'number-of-1-bits'],
-  ],
-  'linked-lists': [
-    ['Reverse Linked List', 'reverse-linked-list'],
-    ['Linked List Cycle', 'linked-list-cycle'],
-    ['Merge Two Sorted Lists', 'merge-two-sorted-lists'],
-  ],
-  trees: [
-    ['Maximum Depth of Binary Tree', 'maximum-depth-of-binary-tree'],
-    ['Invert Binary Tree', 'invert-binary-tree'],
-    ['Binary Tree Level Order Traversal', 'binary-tree-level-order-traversal'],
-  ],
-  sorting: [
-    ['Sort an Array', 'sort-an-array'],
-    ['Merge Intervals', 'merge-intervals'],
-  ],
-  searching: [
-    ['Binary Search', 'binary-search'],
-    ['Search in Rotated Sorted Array', 'search-in-rotated-sorted-array'],
-  ],
-  'graph-traversal': [
-    ['Number of Islands', 'number-of-islands'],
-    ['Clone Graph', 'clone-graph'],
-  ],
-  stacks: [
-    ['Daily Temperatures', 'daily-temperatures'],
-    ['Valid Parentheses', 'valid-parentheses'],
-  ],
-  tries: [
-    ['Implement Trie', 'implement-trie-prefix-tree'],
-    ['Word Search II', 'word-search-ii'],
-  ],
-  'hash-tables': [
-    ['Two Sum', 'two-sum'],
-    ['Valid Anagram', 'valid-anagram'],
-  ],
-  arrays: [
-    ['Best Time to Buy and Sell Stock', 'best-time-to-buy-and-sell-stock'],
-    [
-      'Longest Substring Without Repeating Characters',
-      'longest-substring-without-repeating-characters',
-    ],
-  ],
-  heaps: [
-    ['Kth Largest Element in an Array', 'kth-largest-element-in-an-array'],
-    ['Top K Frequent Elements', 'top-k-frequent-elements'],
-  ],
-  'topological-sort': [
-    ['Course Schedule', 'course-schedule'],
-    ['Course Schedule II', 'course-schedule-ii'],
-  ],
-  'shortest-path': [
-    ['Network Delay Time', 'network-delay-time'],
-    ['Cheapest Flights Within K Stops', 'cheapest-flights-within-k-stops'],
-  ],
-  'union-find': [
-    [
-      'Number of Connected Components in an Undirected Graph',
-      'number-of-connected-components-in-an-undirected-graph',
-    ],
-    ['Redundant Connection', 'redundant-connection'],
-  ],
-  'traveling-salesperson': [
-    ['Shortest Path Visiting All Nodes', 'shortest-path-visiting-all-nodes'],
-  ],
-};
+function Example({ example, language, languageLabel, keyPrefix }) {
+  return (
+    <>
+      <div className="code-example-intro">
+        <strong>{example.name}</strong>
+        <span>{example.summary}</span>
+      </div>
+      <Snippet
+        key={`${keyPrefix}-${language}`}
+        code={example.code[language]}
+        label={`${example.name} in ${languageLabel}`}
+      />
+    </>
+  );
+}
+
 function PracticeLinks({ topicId }) {
+  const problems = practiceFor(topicId);
+  if (!problems.length) return null;
   return (
     <div className="practice-links">
       <h3>Practice on LeetCode</h3>
       <ul>
-        {practice[topicId].map(([name, slug]) => (
-          <li key={slug}>
-            <a href={`https://leetcode.com/problems/${slug}/`} target="_blank" rel="noreferrer">
-              {name} ↗
-            </a>
+        {problems.map(([name, slug, difficulty, why]) => (
+          <li key={slug} className="practice-item">
+            <div className="practice-text">
+              <a href={`https://leetcode.com/problems/${slug}/`} target="_blank" rel="noreferrer">
+                {name} ↗
+              </a>
+              <span>{why}</span>
+            </div>
+            <span className={`practice-difficulty practice-${difficulty.toLowerCase()}`}>
+              {difficulty}
+            </span>
           </li>
         ))}
       </ul>
@@ -154,7 +90,9 @@ function CodeWorkbook({ topicId, algorithmId }) {
         ? { main: { ...base.bonus, name: 'Quick sort' }, bonus: null }
         : topicId === 'sorting' && algorithmId !== 'merge'
           ? { main: null, bonus: null }
-          : base;
+          : topicId === 'sorting'
+            ? { main: base.main, bonus: null }
+            : base;
   const selected = languages.find((item) => item.id === language);
   return (
     <section className="code-workbook" aria-labelledby={`${topicId}-code-title`}>
@@ -180,22 +118,30 @@ function CodeWorkbook({ topicId, algorithmId }) {
       </div>
       <div role="tabpanel" aria-label={`${selected.label} examples`}>
         {example.main ? (
-          <>
-            <div className="code-example-intro">
-              <strong>{example.main.name}</strong>
-              <span>{example.main.summary}</span>
-            </div>
-            <Snippet
-              key={`${topicId}-${language}-main`}
-              code={example.main.code[language]}
-              label={`${example.main.name} in ${selected.label}`}
-            />
-          </>
+          <Example
+            example={example.main}
+            language={language}
+            languageLabel={selected.label}
+            keyPrefix={`${topicId}-main`}
+          />
         ) : (
           <p className="code-unavailable">
             Code for the selected sorting method is coming soon. Choose Merge sort or Quick sort to
             see its implementation.
           </p>
+        )}
+        {example.bonus && (
+          <div className="code-bonus">
+            <div className="code-example-intro">
+              <span className="note-kicker">BUILD IT YOURSELF</span>
+            </div>
+            <Example
+              example={example.bonus}
+              language={language}
+              languageLabel={selected.label}
+              keyPrefix={`${topicId}-bonus`}
+            />
+          </div>
         )}
       </div>
       <PracticeLinks topicId={topicId} />

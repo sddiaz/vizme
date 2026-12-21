@@ -1,14 +1,43 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { LessonDeepDive, LessonIntro } from './LessonGuide';
+import { ChoiceChips, useCursorGoal } from './StudyControls';
 import { reverseSteps, treeDepthSteps, treeNodes } from './structureLessons';
+
+// Depth of the subtree starting at a node (0 for an empty side).
+function subtreeDepth(id) {
+  if (id === -1) return 0;
+  const node = treeNodes[id];
+  return 1 + Math.max(subtreeDepth(node.left), subtreeDepth(node.right));
+}
+
+function explainNode(id) {
+  const node = treeNodes[id];
+  const side = (child) =>
+    child === -1 ? 'empty (depth 0)' : `${treeNodes[child].value} (depth ${subtreeDepth(child)})`;
+  if (node.left === -1 && node.right === -1)
+    return `${node.value} is a leaf: both sides are empty, so its depth is 1 + 0 = 1.`;
+  return `${node.value}: left side is ${side(node.left)}, right side is ${side(node.right)}. Its depth is 1 + ${Math.max(subtreeDepth(node.left), subtreeDepth(node.right))} = ${subtreeDepth(id)}.`;
+}
 
 export default function StructureStudy({ topic }) {
   const list = topic.id === 'linked-lists';
-  const trace = useMemo(() => (list ? reverseSteps() : treeDepthSteps()), [list]);
+  const [listLength, setListLength] = useState(4);
+  const [asked, setAsked] = useState(null);
+  const trace = useMemo(
+    () =>
+      list ? reverseSteps(Array.from({ length: listLength }, (_, i) => i + 1)) : treeDepthSteps(),
+    [list, listLength],
+  );
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const step = trace[index];
+  const step = trace[Math.min(index, trace.length - 1)];
+  const goal = useCursorGoal(
+    list
+      ? 'Flip every arrow so the chain runs backward. Press → to turn the next link.'
+      : 'Find how many levels deep the tree is. Click any item, or press → to step.',
+  );
   useEffect(() => {
     if (!playing) return undefined;
     const timer = window.setInterval(
@@ -24,7 +53,15 @@ export default function StructureStudy({ topic }) {
     );
     return () => window.clearInterval(timer);
   }, [playing, trace.length]);
-  const positions = [75, 210, 345, 480];
+  const positions = Array.from(
+    { length: listLength },
+    (_, i) => 75 + (i * 405) / Math.max(1, listLength - 1),
+  );
+  // The item the "next" pointer was saved for: the one after current in the original chain.
+  const nextIndex =
+    step.current !== undefined && step.current !== -1 && step.current + 1 < listLength
+      ? step.current + 1
+      : -1;
   return (
     <main id="top" className="workspace">
       <div className="eyebrow">
@@ -39,6 +76,7 @@ export default function StructureStudy({ topic }) {
           </p>
         </div>
       </div>
+      <LessonIntro topicId={topic.id} />
       <div className="work-grid">
         <section className="stage-panel" aria-label={`${topic.name} visualization`}>
           <div className="panel-heading">
@@ -49,7 +87,8 @@ export default function StructureStudy({ topic }) {
               STEP {index} / {trace.length - 1}
             </span>
           </div>
-          <div className="paper-stage graph-stage">
+          <div className="paper-stage graph-stage" {...goal.handlers}>
+            {goal.overlay}
             {list ? (
               <svg
                 className="structure-drawing"
@@ -94,7 +133,13 @@ export default function StructureStudy({ topic }) {
                       {i + 1}
                     </text>
                     <text x={x} y="205" textAnchor="middle" className="structure-label">
-                      {step.current === i ? 'CURRENT' : step.previous === i ? 'PREVIOUS' : ''}
+                      {step.current === i
+                        ? 'CURRENT'
+                        : step.previous === i
+                          ? 'PREVIOUS'
+                          : nextIndex === i
+                            ? 'NEXT (SAVED)'
+                            : ''}
                     </text>
                   </g>
                 ))}
@@ -123,7 +168,17 @@ export default function StructureStudy({ topic }) {
                 {treeNodes.map((node) => (
                   <g
                     key={node.id}
-                    className={`graph-node ${step.current === node.id ? 'graph-current' : step.depths[node.id] ? 'graph-visited' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Explain the depth below ${node.value}`}
+                    onClick={() => setAsked(node.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setAsked(node.id);
+                      }
+                    }}
+                    className={`graph-node is-clickable ${asked === node.id ? 'is-picked' : ''} ${step.current === node.id ? 'graph-current' : step.depths[node.id] ? 'graph-visited' : ''}`}
                   >
                     <circle cx={node.x + 4} cy={node.y + 6} r="28" className="graph-node-depth" />
                     <circle cx={node.x} cy={node.y} r="28" className="graph-node-face" />
@@ -210,6 +265,30 @@ export default function StructureStudy({ topic }) {
           <div className="notes-head">
             <span>HOW IT WORKS</span>
           </div>
+          <div className="study-controls">
+            {list ? (
+              <ChoiceChips
+                label="ITEMS IN THE CHAIN"
+                options={[2, 3, 4, 5]}
+                value={listLength}
+                onChange={(value) => {
+                  setPlaying(false);
+                  setIndex(0);
+                  setListLength(value);
+                }}
+              />
+            ) : (
+              <p className="study-hint">
+                Click any item in the tree to see how its depth is built from its two sides.
+              </p>
+            )}
+          </div>
+          {!list && asked !== null && (
+            <div className="graph-frontier-note">
+              <strong>DEPTH BELOW {treeNodes[asked].value}</strong>
+              <span>{explainNode(asked)}</span>
+            </div>
+          )}
           <span className="note-kicker">THE IDEA</span>
           <h2>
             <ExplainTerms>{topic.idea}</ExplainTerms>
@@ -232,6 +311,7 @@ export default function StructureStudy({ topic }) {
           </div>
         </aside>
       </div>
+      <LessonDeepDive topicId={topic.id} />
       <details className="sorting-reference">
         <summary>
           More ways to use this <span>EXPLORE ↗</span>

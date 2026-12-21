@@ -214,7 +214,7 @@ export const topics = [
     tags: ['array', 'list', 'index', 'two pointers', 'sliding window', 'prefix sum'],
     problem: 'How do you find the best stretch of consecutive days in a row of daily numbers?',
     context:
-      'A website counts its visitors each day and stores the counts in a row, called an array. Each count has a numbered position, its index, starting at 0 for the first day. A sliding window (a short stretch of neighboring days that moves along one day at a time) finds the busiest three days in a row.',
+      'A website counts its visitors each day and stores the counts in a row, called an array. Each count has a numbered position called its index, and counting starts at 0: day 1 is stored at index 0, day 2 at index 1, and so on. A sliding window (a short stretch of neighboring days that moves along one day at a time) finds the busiest three days in a row.',
     idea: 'Slide the window along the row: add the new day, drop the oldest day, and keep the best total.',
     methods: [
       ['Two pointers', 'Move two indices according to a condition, often from opposite ends.'],
@@ -238,7 +238,8 @@ export const topics = [
     type: 'Data structure',
     status: 'Interactive study',
     tags: ['heap', 'priority queue', 'top k', 'kth largest', 'min heap', 'max heap'],
-    problem: 'How do you quickly get the highest-priority item from a collection that keeps changing?',
+    problem:
+      'How do you quickly get the highest-priority item from a collection that keeps changing?',
     context:
       'A game shows the three highest scores while new scores keep arriving. Sorting everything after each score is slow. A heap keeps the item you care about at the top, so you can read or replace it right away.',
     idea: 'Keep a small heap of the best scores so far. Its top is the lowest of them, so it is the first to be replaced by a better score.',
@@ -260,7 +261,7 @@ export const topics = [
   {
     id: 'topological-sort',
     name: 'Topological sorting',
-    type: 'Graph algorithm',
+    type: 'Algorithm',
     status: 'Interactive study',
     tags: ['graph', 'dag', 'dependencies', 'ordering', 'build system', 'prerequisite', 'kahn'],
     problem: 'Given courses and their prerequisites, in what order can you take them all?',
@@ -291,7 +292,7 @@ export const topics = [
   {
     id: 'shortest-path',
     name: 'Shortest paths',
-    type: 'Graph algorithm',
+    type: 'Algorithm',
     status: 'Interactive study',
     tags: ['graph', 'bfs', 'dijkstra', 'weighted', 'route', 'distance'],
     problem: 'What is the cheapest route between two locations?',
@@ -344,7 +345,7 @@ export const topics = [
   {
     id: 'traveling-salesperson',
     name: 'Traveling salesperson',
-    type: 'Advanced graph problem',
+    type: 'Algorithm',
     status: 'Interactive study',
     tags: ['graph', 'tsp', 'route', 'optimization', 'cities', 'traveling salesman'],
     problem: 'What is the shortest round trip that visits every stop exactly once?',

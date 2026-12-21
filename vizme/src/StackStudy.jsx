@@ -1,14 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { LessonDeepDive, LessonIntro } from './LessonGuide';
 import { topics } from './topicCatalog';
-import { temperatures, createMonotonicStackTrace } from './stackTrace';
+import { InputPanel, ListInput, parseNumbers, useCursorGoal } from './StudyControls';
+import { temperatures as defaultTemperatures, createMonotonicStackTrace } from './stackTrace';
 const topic = topics.find((item) => item.id === 'stacks');
 
 function StackStudy() {
   const [stepIndex, setStepIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const trace = useMemo(() => createMonotonicStackTrace(), []);
+  const [temperatures, setTemperatures] = useState(defaultTemperatures);
+  const trace = useMemo(() => createMonotonicStackTrace(temperatures), [temperatures]);
+  const goal = useCursorGoal(
+    'For each day, find how long until a warmer day. Press → to read the next day.',
+  );
   const step = trace[stepIndex];
   useEffect(() => {
     if (!playing) return undefined;
@@ -36,8 +42,8 @@ function StackStudy() {
           <h1>Stacks & queues</h1>
           <p className="lede">
             <strong>{topic.problem}</strong> <ExplainTerms>{topic.context}</ExplainTerms> Here, for
-            each day in a forecast, find how many days you must wait for a warmer one. A stack
-            keeps track of the days still waiting.
+            each day in a forecast, find how many days you must wait for a warmer one. A stack keeps
+            track of the days still waiting.
           </p>
         </div>
         <div className="chapter-index" aria-hidden="true">
@@ -45,6 +51,7 @@ function StackStudy() {
           <small>/ 20</small>
         </div>
       </div>
+      <LessonIntro topicId="stacks" />
       <div className="work-grid">
         <section className="stage-panel" aria-label="Monotonic stack visualization">
           <div className="panel-heading">
@@ -56,7 +63,8 @@ function StackStudy() {
               {String(trace.length - 1).padStart(2, '0')}
             </span>
           </div>
-          <div className="paper-stage stack-stage">
+          <div className="paper-stage stack-stage" {...goal.handlers}>
+            {goal.overlay}
             <div className="stage-backdrop" aria-hidden="true">
               <span>V / 004</span>
               <span>WAITING DAYS</span>
@@ -70,7 +78,13 @@ function StackStudy() {
                   >
                     <span>DAY {String(index + 1).padStart(2, '0')}</span>
                     <strong>{value}°</strong>
-                    <small>{step.answers[index] === null ? '—' : step.answers[index]}</small>
+                    <small>
+                      {step.answers[index] !== null
+                        ? `${step.answers[index]} ${step.answers[index] === 1 ? 'day' : 'days'}`
+                        : stepIndex === trace.length - 1
+                          ? 'none'
+                          : '—'}
+                    </small>
                   </div>
                 ))}
               </div>
@@ -92,7 +106,7 @@ function StackStudy() {
             </div>
             <div className="stage-caption">
               <span>FIG. 04</span>
-              <span>One pass / each day enters and leaves once</span>
+              <span>Number under each day = days until warmer (0 = none ahead)</span>
             </div>
           </div>
           <div className="stage-toolbar">
@@ -161,11 +175,31 @@ function StackStudy() {
             <span>FIELD NOTES</span>
             <span className="notes-number">04 / 20</span>
           </div>
-          <span className="note-kicker">THE RULE / DECREASING STACK</span>
-          <h2>Keep only days still waiting for an answer.</h2>
+          <span className="note-kicker">THE RULE / A STACK OF WAITING DAYS</span>
+          <h2>Keep only days still waiting for a warmer day. The newest waits on top.</h2>
           <p className="step-detail" aria-live="polite">
             <ExplainTerms>{step.detail}</ExplainTerms>
           </p>
+          <div className="study-controls">
+            <InputPanel
+              title="Change the forecast"
+              note="Type your own temperatures and press Use this. The days on the left start over."
+            >
+              <ListInput
+                label="TEMPERATURES, ONE PER DAY"
+                value={temperatures.join(', ')}
+                parse={(text) =>
+                  parseNumbers(text, { min: -40, max: 120, minCount: 3, maxCount: 8 })
+                }
+                onApply={(value) => {
+                  setPlaying(false);
+                  setStepIndex(0);
+                  setTemperatures(value);
+                }}
+                hint="Try a week that only gets colder, then one that only gets warmer. How many days wait on the stack?"
+              />
+            </InputPanel>
+          </div>
           <div className="metrics">
             <div>
               <strong>{step.stack.length}</strong>
@@ -202,6 +236,7 @@ function StackStudy() {
           </p>
         </aside>
       </div>
+      <LessonDeepDive topicId="stacks" />
       <CodeWorkbook topicId="stacks" />
       <footer className="page-footer">
         <span>VIZME / ALGORITHMS MADE VISIBLE</span>

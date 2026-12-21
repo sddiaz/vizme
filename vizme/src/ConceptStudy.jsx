@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { LessonDeepDive, LessonIntro } from './LessonGuide';
+import { ChoiceChips, ListInput, ModeSwitch, parseNumbers, useCursorGoal } from './StudyControls';
 import { topics } from './topicCatalog';
 import {
   arrayValues,
@@ -11,6 +13,9 @@ import {
   hashContacts,
   hashKey,
   hashSlotCount,
+  letterSum,
+  missingPrerequisites,
+  tourCost,
   pathEdges,
   pathNodes,
   topoEdges,
@@ -29,8 +34,17 @@ function HashStage({ step, target }) {
   return (
     <div className="concept-hash" aria-label={`Hash table looking up ${target}`}>
       <div className="hash-target">
-        LOOKUP <strong>{target}</strong>
-        <span>Character codes mod 5 → slot {hashKey(target)}</span>
+        LOOK UP <strong>{target}</strong>
+        <span className="hash-math">
+          {[...target].map((letter, index) => (
+            <span key={index}>
+              {index > 0 && ' + '}
+              {letter}
+              <sub>{letter.charCodeAt(0)}</sub>
+            </span>
+          ))}{' '}
+          = {letterSum(target)} → remainder after ÷ {hashSlotCount} = <b>slot {hashKey(target)}</b>
+        </span>
       </div>
       <div className="hash-slots">
         {Array.from({ length: hashSlotCount }, (_, index) => (
@@ -65,13 +79,14 @@ function ArrayStage({ step }) {
   return (
     <div className="concept-array" aria-label="Daily visit counts and current sliding window">
       <div className="array-values">
-        {arrayValues.map((value, index) => (
+        {step.values.map((value, index) => (
           <div
             key={index}
             className={`array-value ${step.start !== null && index >= step.start && index < step.start + step.size ? 'array-value-active' : ''} ${step.bestStart !== null && index >= step.bestStart && index < step.bestStart + step.size ? 'array-value-best' : ''}`}
           >
             <span>DAY {index + 1}</span>
             <strong>{value}</strong>
+            <small className="array-index">index {index}</small>
           </div>
         ))}
       </div>
@@ -90,7 +105,24 @@ function ArrayStage({ step }) {
   );
 }
 
-function NetworkStage({ kind, step }) {
+// Spread these onto an SVG <g> to make it act like a button.
+function clickableProps(onClick, label) {
+  if (!onClick) return {};
+  return {
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': label,
+    onClick,
+    onKeyDown: (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onClick();
+      }
+    },
+  };
+}
+
+function NetworkStage({ kind, step, onNodeClick, nodeAction, tags = {} }) {
   const nodes = kind === 'topological-sort' ? topoNodes : pathNodes;
   const edges = kind === 'topological-sort' ? topoEdges : pathEdges;
   const byId = Object.fromEntries(nodes.map((node) => [node.id, node]));
@@ -169,13 +201,22 @@ function NetworkStage({ kind, step }) {
       {nodes.map((node) => (
         <g
           key={node.id}
-          className={`graph-node ${step.current === node.id ? 'graph-current' : visitedIds.includes(node.id) ? 'graph-visited' : activeIds.includes(node.id) ? 'graph-frontier' : ''}`}
+          {...clickableProps(
+            onNodeClick && (() => onNodeClick(node.id)),
+            `${nodeAction} ${kind === 'topological-sort' ? node.label : node.id}`,
+          )}
+          className={`graph-node ${onNodeClick ? 'is-clickable' : ''} ${step.current === node.id ? 'graph-current' : visitedIds.includes(node.id) ? 'graph-visited' : activeIds.includes(node.id) ? 'graph-frontier' : ''}`}
         >
           <circle cx={node.x + 4} cy={node.y + 6} r="29" className="graph-node-depth" />
           <circle cx={node.x} cy={node.y} r="29" className="graph-node-face" />
           <text x={node.x} y={node.y + 6} textAnchor="middle">
             {kind === 'topological-sort' ? node.label : node.id}
           </text>
+          {tags[node.id] && (
+            <text x={node.x} y={node.y - 38} textAnchor="middle" className="node-tag">
+              {tags[node.id]}
+            </text>
+          )}
           {kind === 'shortest-path' && (
             <text x={node.x} y={node.y + 50} textAnchor="middle" className="concept-distance">
               {Number.isFinite(step.distance[node.id]) ? step.distance[node.id] : '∞'}
@@ -183,7 +224,11 @@ function NetworkStage({ kind, step }) {
           )}
           {kind === 'topological-sort' && (
             <text x={node.x} y={node.y + 49} textAnchor="middle" className="concept-distance">
-              {step.indegree[node.id]} left
+              {visitedIds.includes(node.id)
+                ? 'taken'
+                : step.indegree[node.id] === 0
+                  ? 'ready'
+                  : `needs ${step.indegree[node.id]}`}
             </text>
           )}
         </g>
@@ -202,10 +247,10 @@ function HeapStage({ step }) {
   return (
     <div className="concept-heap" aria-label={`Top scores heap after ${step.seen} inputs`}>
       <div className="heap-stream">
-        {scoreStream.map((score, index) => (
+        {step.stream.map((score, index) => (
           <span
             key={index}
-            className={`${index < step.seen ? 'heap-seen' : ''} ${step.active === score ? 'heap-active' : ''}`}
+            className={`${index < step.seen ? 'heap-seen' : ''} ${index === step.seen - 1 && step.active !== null ? 'heap-active' : ''}`}
           >
             {score}
           </span>
@@ -252,7 +297,7 @@ function HeapStage({ step }) {
   );
 }
 
-function UnionStage({ step }) {
+function UnionStage({ step, onNodeClick, picked = [] }) {
   const byId = Object.fromEntries(unionNodes.map((node) => [node.id, node]));
   return (
     <svg
@@ -278,14 +323,18 @@ function UnionStage({ step }) {
         );
       })}
       {unionNodes.map((node) => (
-        <g key={node.id} className={`union-node union-root-${step.group[node.id]}`}>
+        <g
+          key={node.id}
+          {...clickableProps(() => onNodeClick(node.id), `Ask about town ${node.id}`)}
+          className={`union-node is-clickable union-root-${step.group[node.id]} ${picked.includes(node.id) ? 'is-picked' : ''}`}
+        >
           <circle cx={node.x + 4} cy={node.y + 6} r="32" className="graph-node-depth" />
           <circle cx={node.x} cy={node.y} r="32" className="graph-node-face" />
           <text x={node.x} y={node.y + 8} textAnchor="middle">
             {node.id}
           </text>
           <text x={node.x} y={node.y + 55} textAnchor="middle" className="concept-distance">
-            GROUP {step.group[node.id]}
+            LEADER {step.group[node.id]}
           </text>
         </g>
       ))}
@@ -293,7 +342,7 @@ function UnionStage({ step }) {
   );
 }
 
-function TspStage({ step }) {
+function TspStage({ step, onNodeClick }) {
   const byId = Object.fromEntries(tspNodes.map((node) => [node.id, node]));
   return (
     <svg
@@ -330,7 +379,11 @@ function TspStage({ step }) {
       {tspNodes.map((node) => (
         <g
           key={node.id}
-          className={`graph-node ${step.path.includes(node.id) ? 'graph-visited' : ''}`}
+          {...clickableProps(
+            onNodeClick && (() => onNodeClick(node.id)),
+            `Drive to stop ${node.id}`,
+          )}
+          className={`graph-node ${onNodeClick ? 'is-clickable' : ''} ${step.path.includes(node.id) ? 'graph-visited' : ''}`}
         >
           <circle cx={node.x + 4} cy={node.y + 6} r="31" className="graph-node-depth" />
           <circle cx={node.x} cy={node.y} r="31" className="graph-node-face" />
@@ -350,16 +403,127 @@ function ConceptStudy({ topic }) {
   const [windowSize, setWindowSize] = useState(3);
   const [heapLimit, setHeapLimit] = useState(3);
   const [tspMethod, setTspMethod] = useState('nearest');
+  // Lessons with a hands-on mode start in it; the rest are step-through only.
+  const [mode, setMode] = useState(
+    ['topological-sort', 'traveling-salesperson'].includes(topic.id) ? 'try' : 'watch',
+  );
+  const [arrayData, setArrayData] = useState(arrayValues);
+  const [heapStream, setHeapStream] = useState(scoreStream);
+  const [pathTarget, setPathTarget] = useState('F');
+  const [taken, setTaken] = useState([]);
+  const [route, setRoute] = useState(['A']);
+  const [picked, setPicked] = useState([]);
+  const [message, setMessage] = useState('');
   const trace = useMemo(() => {
     if (topic.id === 'hash-tables') return createHashTrace(hashTarget);
-    if (topic.id === 'arrays') return createWindowTrace(windowSize);
+    if (topic.id === 'arrays') return createWindowTrace(windowSize, arrayData);
     if (topic.id === 'topological-sort') return createTopoTrace();
-    if (topic.id === 'shortest-path') return createShortestTrace();
-    if (topic.id === 'heaps') return createHeapTrace(heapLimit);
+    if (topic.id === 'shortest-path') return createShortestTrace('A', pathTarget);
+    if (topic.id === 'heaps') return createHeapTrace(heapLimit, heapStream);
     if (topic.id === 'union-find') return createUnionTrace();
     return createTspTrace(tspMethod);
-  }, [topic.id, hashTarget, windowSize, heapLimit, tspMethod]);
-  const step = trace[stepIndex];
+  }, [topic.id, hashTarget, windowSize, arrayData, heapLimit, heapStream, pathTarget, tspMethod]);
+  const isTry = mode === 'try';
+  const hasTryMode = ['topological-sort', 'traveling-salesperson'].includes(topic.id);
+  // In "your turn" modes the picture follows the learner's choices, not the trace.
+  const traceStep = trace[Math.min(stepIndex, trace.length - 1)];
+  const step =
+    isTry && topic.id === 'topological-sort'
+      ? {
+          current: null,
+          order: taken,
+          queue: topoNodes
+            .map((node) => node.id)
+            .filter((id) => !taken.includes(id) && !missingPrerequisites(id, taken).length),
+          indegree: Object.fromEntries(
+            topoNodes.map((node) => [node.id, missingPrerequisites(node.id, taken).length]),
+          ),
+          detail: '',
+        }
+      : isTry && topic.id === 'traveling-salesperson'
+        ? { path: route, cost: tourCost(route), detail: '' }
+        : traceStep;
+  const topoLabel = (id) => topoNodes.find((node) => node.id === id).label;
+  const tourDone = route.length === tspNodes.length + 1;
+  const goalText = {
+    'hash-tables': `Press ▶ Play or → to store four names, then look up ${hashTarget}`,
+    arrays: `Find the busiest ${windowSize} days in a row. Press → to slide the window.`,
+    'topological-sort': isTry
+      ? taken.length === topoNodes.length
+        ? 'Every course is planned! Press Start over to try another order.'
+        : 'Plan your degree: click a course marked “ready”.'
+      : 'Press ▶ Play to watch courses unlock one by one',
+    'shortest-path': `Click any place to find the cheapest route from A to it`,
+    heaps: `Keep the top ${heapLimit} scores. Press → to read the next score.`,
+    'union-find': 'Click two towns to check whether they are connected',
+    'traveling-salesperson': isTry
+      ? tourDone
+        ? 'Round trip done! Press Start over to beat your score.'
+        : route.length === tspNodes.length
+          ? 'Click A to drive back to the depot'
+          : 'Visit every stop once. Click where to drive next.'
+      : 'Press ▶ Play to watch the route get built',
+  }[topic.id];
+  const goal = useCursorGoal(goalText);
+  function takeCourse(id) {
+    if (taken.includes(id)) {
+      setMessage(`${topoLabel(id)} is already taken.`);
+      return;
+    }
+    const missing = missingPrerequisites(id, taken);
+    if (missing.length) {
+      setMessage(
+        `Not yet: ${topoLabel(id)} still needs ${missing.map(topoLabel).join(' and ')}. A course is only ready when all of its prerequisites are taken.`,
+      );
+      return;
+    }
+    const next = [...taken, id];
+    setTaken(next);
+    setMessage(
+      next.length === topoNodes.length
+        ? `You planned every course: ${next.map(topoLabel).join(' → ')}. Every arrow points forward, so the order is valid.`
+        : `Took ${topoLabel(id)}. Courses that needed it now have one fewer missing prerequisite.`,
+    );
+  }
+  function driveTo(id) {
+    if (tourDone) return;
+    if (route.length === tspNodes.length) {
+      if (id !== 'A') {
+        setMessage('Every stop is visited. Click A to drive back to the depot.');
+        return;
+      }
+    } else if (route.includes(id)) {
+      setMessage(`You already visited ${id}. Each stop is visited exactly once.`);
+      return;
+    }
+    const next = [...route, id];
+    setRoute(next);
+    if (next.length === tspNodes.length + 1) {
+      const cost = tourCost(next);
+      setMessage(
+        cost <= 19
+          ? `Your tour costs ${cost}, matching the best possible tour (19). Well planned!`
+          : `Your tour costs ${cost}. The quick nearest-stop tour costs 24 and the best possible costs 19. Try another order.`,
+      );
+    } else if (next.length === tspNodes.length) {
+      setMessage(`All stops visited. Click A to return to the depot. So far: ${tourCost(next)}.`);
+    } else setMessage(`Drove to ${id}. Distance so far: ${tourCost(next)}.`);
+  }
+  function askTowns(id) {
+    const next = picked.length >= 2 ? [id] : [...picked, id];
+    setPicked(next);
+    if (next.length < 2) {
+      setMessage(`Town ${id}’s leader is ${traceStep.group[id]}. Click a second town to compare.`);
+      return;
+    }
+    const [a, b] = next;
+    const same = traceStep.group[a] === traceStep.group[b];
+    setMessage(
+      a === b
+        ? `That is the same town twice. Pick two different towns.`
+        : `${a}’s leader is ${traceStep.group[a]} and ${b}’s leader is ${traceStep.group[b]}. ${same ? 'Same leader, so they are connected.' : 'Different leaders, so they are not connected yet.'}`,
+    );
+  }
   const chapter = topics.indexOf(topic) + 1;
   useEffect(() => {
     if (!playing) return undefined;
@@ -376,9 +540,19 @@ function ConceptStudy({ topic }) {
     );
     return () => window.clearInterval(timer);
   }, [playing, trace.length]);
+  // A union-find answer belongs to one moment in the trace; clear it when the step changes.
+  useEffect(() => {
+    if (topic.id !== 'union-find') return;
+    setPicked([]);
+    setMessage('');
+  }, [stepIndex, topic.id]);
   function resetWith(setter, value) {
     setPlaying(false);
     setStepIndex(1);
+    setTaken([]);
+    setRoute(['A']);
+    setPicked([]);
+    setMessage('');
     setter(value);
   }
   const metrics =
@@ -400,7 +574,10 @@ function ConceptStudy({ topic }) {
           : topic.id === 'shortest-path'
             ? [
                 [step.settled.length, 'SETTLED'],
-                [Number.isFinite(step.distance.F) ? step.distance.F : '∞', 'COST TO F'],
+                [
+                  Number.isFinite(step.distance[pathTarget]) ? step.distance[pathTarget] : '∞',
+                  `COST TO ${pathTarget}`,
+                ],
               ]
             : topic.id === 'heaps'
               ? [
@@ -414,7 +591,9 @@ function ConceptStudy({ topic }) {
                   ]
                 : [
                     [step.cost, 'TOUR COST'],
-                    [tspMethod === 'optimal' ? 24 : 1, 'TOURS CHECKED'],
+                    isTry
+                      ? [route.length - 1, 'DRIVES']
+                      : [tspMethod === 'optimal' ? 24 : 1, 'TOURS CHECKED'],
                   ];
   const label = {
     'hash-tables': 'HASH LOOKUP',
@@ -443,106 +622,140 @@ function ConceptStudy({ topic }) {
           <small>/ {topics.length}</small>
         </div>
       </div>
+      <LessonIntro topicId={topic.id} />
       <div className="work-grid concept-grid">
         <section className="stage-panel" aria-label={`${topic.name} visualization`}>
           <div className="panel-heading">
             <span>
-              <span className="signal-dot" /> {label} / LIVE TRACE
+              <span className="signal-dot" /> {label} / {isTry ? 'TRY IT YOURSELF' : 'STEP BY STEP'}
             </span>
-            <span>
-              STEP {String(stepIndex).padStart(2, '0')} /{' '}
-              {String(trace.length - 1).padStart(2, '0')}
-            </span>
+            {!isTry && (
+              <span>
+                STEP {String(stepIndex).padStart(2, '0')} /{' '}
+                {String(trace.length - 1).padStart(2, '0')}
+              </span>
+            )}
           </div>
-          <div className="paper-stage concept-stage">
+          <div className="paper-stage concept-stage" {...goal.handlers}>
+            {goal.overlay}
             <div className="concept-legend">
               {topic.id === 'hash-tables'
-                ? 'Each name hashes to one numbered bucket'
+                ? 'A name’s letters decide which numbered slot it is stored in'
                 : topic.id === 'arrays'
-                  ? 'Shaded cards are the current window'
+                  ? 'Shaded cards are inside the window; outlined cards are the best stretch so far'
                   : topic.id === 'topological-sort'
-                    ? 'Arrows point from prerequisite to dependent'
+                    ? isTry
+                      ? 'Click a course marked “ready” to take it'
+                      : 'An arrow points from a course to a course that requires it'
                     : topic.id === 'shortest-path'
-                      ? 'Edge labels are costs; node labels below are best known totals'
+                      ? 'Numbers on roads are travel costs. Numbers under places are the cheapest known cost from A. Click a place to make it the destination.'
                       : topic.id === 'heaps'
-                        ? 'Root = smallest of the kept top scores'
+                        ? 'The top circle is the lowest of the scores being kept'
                         : topic.id === 'union-find'
-                          ? 'Matching colors share a connected group'
-                          : 'Compare a quick route with the shortest tour'}
+                          ? 'Same color = same group. Click two towns to ask if they are connected.'
+                          : isTry
+                            ? 'Start at A. Click stops in the order you would drive.'
+                            : 'Compare a quick route with the shortest possible tour'}
             </div>
             {topic.id === 'hash-tables' ? (
               <HashStage step={step} target={hashTarget} />
             ) : topic.id === 'arrays' ? (
               <ArrayStage step={step} />
             ) : ['topological-sort', 'shortest-path'].includes(topic.id) ? (
-              <NetworkStage kind={topic.id} step={step} />
+              <NetworkStage
+                kind={topic.id}
+                step={step}
+                onNodeClick={
+                  topic.id === 'shortest-path'
+                    ? (id) => id !== 'A' && resetWith(setPathTarget, id)
+                    : isTry
+                      ? takeCourse
+                      : undefined
+                }
+                nodeAction={topic.id === 'shortest-path' ? 'Find the cheapest route to' : 'Take'}
+                tags={topic.id === 'shortest-path' ? { A: 'START', [pathTarget]: 'GOAL' } : {}}
+              />
             ) : topic.id === 'heaps' ? (
               <HeapStage step={step} />
             ) : topic.id === 'union-find' ? (
-              <UnionStage step={step} />
+              <UnionStage step={step} onNodeClick={askTowns} picked={picked} />
             ) : (
-              <TspStage step={step} />
+              <TspStage step={step} onNodeClick={isTry ? driveTo : undefined} />
             )}
           </div>
           <div className="stage-toolbar">
-            <div className="transport" aria-label="Playback controls">
-              <button
-                type="button"
-                onClick={() => {
-                  setPlaying(false);
-                  setStepIndex(0);
-                }}
-                aria-label="Restart trace"
-              >
-                ↺
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlaying(false);
-                  setStepIndex((index) => Math.max(0, index - 1));
-                }}
-                disabled={stepIndex === 0}
-                aria-label="Previous step"
-              >
-                ←
-              </button>
-              <button
-                className="play-button"
-                type="button"
-                onClick={() => {
-                  if (stepIndex === trace.length - 1) setStepIndex(0);
-                  setPlaying((value) => !value);
-                }}
-              >
-                {playing ? 'Pause' : 'Play'} <span>{playing ? 'Ⅱ' : '▶'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlaying(false);
-                  setStepIndex((index) => Math.min(trace.length - 1, index + 1));
-                }}
-                disabled={stepIndex === trace.length - 1}
-                aria-label="Next step"
-              >
-                →
-              </button>
-            </div>
-            <label className="timeline-label">
-              TRACE{' '}
-              <input
-                type="range"
-                min="0"
-                max={trace.length - 1}
-                value={stepIndex}
-                onChange={(event) => {
-                  setPlaying(false);
-                  setStepIndex(Number(event.target.value));
-                }}
-                aria-label="Trace step"
-              />
-            </label>
+            {isTry ? (
+              <div className="transport" aria-label="Your turn controls">
+                <button
+                  type="button"
+                  className="play-button"
+                  onClick={() => resetWith(setMode, 'try')}
+                >
+                  Start over <span>↺</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="transport" aria-label="Playback controls">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaying(false);
+                      setStepIndex(0);
+                    }}
+                    aria-label="Restart trace"
+                  >
+                    ↺
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaying(false);
+                      setStepIndex((index) => Math.max(0, index - 1));
+                    }}
+                    disabled={stepIndex === 0}
+                    aria-label="Previous step"
+                  >
+                    ←
+                  </button>
+                  <button
+                    className="play-button"
+                    type="button"
+                    onClick={() => {
+                      if (stepIndex === trace.length - 1) setStepIndex(0);
+                      setPlaying((value) => !value);
+                    }}
+                  >
+                    {playing ? 'Pause' : 'Play'} <span>{playing ? 'Ⅱ' : '▶'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaying(false);
+                      setStepIndex((index) => Math.min(trace.length - 1, index + 1));
+                    }}
+                    disabled={stepIndex === trace.length - 1}
+                    aria-label="Next step"
+                  >
+                    →
+                  </button>
+                </div>
+                <label className="timeline-label">
+                  TRACE{' '}
+                  <input
+                    type="range"
+                    min="0"
+                    max={trace.length - 1}
+                    value={stepIndex}
+                    onChange={(event) => {
+                      setPlaying(false);
+                      setStepIndex(Number(event.target.value));
+                    }}
+                    aria-label="Trace step"
+                  />
+                </label>
+              </>
+            )}
           </div>
         </section>
         <aside className="notes-panel">
@@ -552,65 +765,118 @@ function ConceptStudy({ topic }) {
               {String(chapter).padStart(2, '0')} / {topics.length}
             </span>
           </div>
-          {topic.id === 'hash-tables' && (
-            <label className="algorithm-select">
-              FIND CONTACT
-              <select
-                value={hashTarget}
-                onChange={(event) => resetWith(setHashTarget, event.target.value)}
-              >
-                {hashContacts.map((item) => (
-                  <option key={item.key}>{item.key}</option>
-                ))}
-                <option>Zoe</option>
-              </select>
-            </label>
-          )}
-          {topic.id === 'arrays' && (
-            <label className="algorithm-select">
-              WINDOW SIZE
-              <select
-                value={windowSize}
-                onChange={(event) => resetWith(setWindowSize, Number(event.target.value))}
-              >
-                <option value="2">2 days</option>
-                <option value="3">3 days</option>
-                <option value="4">4 days</option>
-              </select>
-            </label>
-          )}
-          {topic.id === 'heaps' && (
-            <label className="algorithm-select">
-              KEEP TOP
-              <select
-                value={heapLimit}
-                onChange={(event) => resetWith(setHeapLimit, Number(event.target.value))}
-              >
-                <option value="2">2 scores</option>
-                <option value="3">3 scores</option>
-                <option value="4">4 scores</option>
-              </select>
-            </label>
-          )}
-          {topic.id === 'traveling-salesperson' && (
-            <label className="algorithm-select">
-              ROUTE METHOD
-              <select
-                value={tspMethod}
-                onChange={(event) => resetWith(setTspMethod, event.target.value)}
-              >
-                <option value="nearest">Nearest neighbor</option>
-                <option value="optimal">Optimal (all tours)</option>
-              </select>
-            </label>
-          )}
+          <div className="study-controls">
+            {hasTryMode && (
+              <ModeSwitch mode={mode} onChange={(value) => resetWith(setMode, value)} />
+            )}
+            {topic.id === 'hash-tables' && (
+              <>
+                <ChoiceChips
+                  label="LOOK UP"
+                  options={[...hashContacts.map((item) => item.key), 'Zoe']}
+                  value={hashTarget}
+                  onChange={(value) => resetWith(setHashTarget, value)}
+                />
+                <ListInput
+                  label="OR TYPE ANY NAME"
+                  value={hashTarget}
+                  parse={(text) => {
+                    const name = text.trim();
+                    if (!/^[A-Za-z]{1,10}$/.test(name))
+                      return { error: 'Use 1 to 10 letters, with no spaces.' };
+                    return { value: name[0].toUpperCase() + name.slice(1).toLowerCase() };
+                  }}
+                  onApply={(value) => resetWith(setHashTarget, value)}
+                  hint="See which slot your name lands in, then whether it is stored."
+                />
+              </>
+            )}
+            {topic.id === 'arrays' && (
+              <>
+                <label className="algorithm-select">
+                  WINDOW SIZE
+                  <select
+                    value={windowSize}
+                    onChange={(event) => resetWith(setWindowSize, Number(event.target.value))}
+                  >
+                    <option value="2">2 days</option>
+                    <option value="3">3 days</option>
+                    <option value="4">4 days</option>
+                  </select>
+                </label>
+                <ListInput
+                  label="VISITS PER DAY"
+                  value={arrayData.join(', ')}
+                  parse={(text) =>
+                    parseNumbers(text, { min: 0, max: 99, minCount: 4, maxCount: 9 })
+                  }
+                  onApply={(value) => resetWith(setArrayData, value)}
+                  hint="Type 4 to 9 daily counts, then guess the busiest stretch before you press play."
+                />
+              </>
+            )}
+            {topic.id === 'heaps' && (
+              <>
+                <label className="algorithm-select">
+                  KEEP TOP
+                  <select
+                    value={heapLimit}
+                    onChange={(event) => resetWith(setHeapLimit, Number(event.target.value))}
+                  >
+                    <option value="2">2 scores</option>
+                    <option value="3">3 scores</option>
+                    <option value="4">4 scores</option>
+                  </select>
+                </label>
+                <ListInput
+                  label="SCORES, IN THE ORDER THEY ARRIVE"
+                  value={heapStream.join(', ')}
+                  parse={(text) =>
+                    parseNumbers(text, { min: 0, max: 99, minCount: 4, maxCount: 10 })
+                  }
+                  onApply={(value) => resetWith(setHeapStream, value)}
+                  hint="Try scores arriving in increasing order and watch the top keep changing."
+                />
+              </>
+            )}
+            {topic.id === 'shortest-path' && (
+              <ChoiceChips
+                label="DESTINATION"
+                options={pathNodes.map((node) => node.id).filter((id) => id !== 'A')}
+                value={pathTarget}
+                onChange={(value) => resetWith(setPathTarget, value)}
+              />
+            )}
+            {topic.id === 'traveling-salesperson' && !isTry && (
+              <label className="algorithm-select">
+                ROUTE METHOD
+                <select
+                  value={tspMethod}
+                  onChange={(event) => resetWith(setTspMethod, event.target.value)}
+                >
+                  <option value="nearest">Nearest stop first (quick)</option>
+                  <option value="optimal">Check every route (best)</option>
+                </select>
+              </label>
+            )}
+          </div>
           <span className="note-kicker">THE RULE / {label}</span>
           <h2>
             <ExplainTerms>{topic.idea}</ExplainTerms>
           </h2>
           <p className="step-detail" aria-live="polite">
-            <ExplainTerms>{step.detail}</ExplainTerms>
+            <ExplainTerms>
+              {message ||
+                (isTry && topic.id === 'topological-sort'
+                  ? 'Intro CS and Calculus have no prerequisites. Pick either one to start.'
+                  : isTry
+                    ? 'You are at the depot, A. Click the stop you want to drive to first.'
+                    : step.detail)}
+            </ExplainTerms>
           </p>
+          {message && topic.id === 'union-find' && (
+            <p className="study-hint">Use the steps to add roads, then ask again.</p>
+          )}
           <div className="metrics">
             {metrics.map(([value, name]) => (
               <div key={name}>
@@ -619,7 +885,7 @@ function ConceptStudy({ topic }) {
               </div>
             ))}
           </div>
-          {topic.id === 'traveling-salesperson' && stepIndex === trace.length - 1 && (
+          {topic.id === 'traveling-salesperson' && (isTry || stepIndex === trace.length - 1) && (
             <div className="graph-frontier-note">
               <strong>TOUR COMPARISON</strong>
               <span>QUICK 24 · OPTIMAL 19</span>
@@ -628,22 +894,23 @@ function ConceptStudy({ topic }) {
           <p className="graph-complexity">
             <ExplainTerms>
               {topic.id === 'hash-tables'
-                ? 'Average lookup is O(1); collisions can make a bucket longer.'
+                ? 'A lookup checks one slot, not the whole table, so it stays fast however many names are stored. A crowded slot is the only thing that slows it down.'
                 : topic.id === 'arrays'
-                  ? 'After the first window, each step adds one value and removes one: O(n) time.'
+                  ? 'After the first window, each move is one addition and one subtraction, so the whole pass grows in step with the number of days.'
                   : topic.id === 'topological-sort'
-                    ? 'Each task and dependency is processed once: O(V + E).'
+                    ? 'Each course and each arrow is handled once.'
                     : topic.id === 'shortest-path'
-                      ? 'This small graph scans unsettled nodes; a priority queue scales Dijkstra to larger sparse graphs. Edge costs must be nonnegative.'
+                      ? 'Every road cost here is zero or more. That is what makes a settled cost final.'
                       : topic.id === 'heaps'
-                        ? 'Each score can update the K-item heap in O(log K) time.'
+                        ? 'Each new score only compares its way down a short tree, so keeping the top few stays fast even for a huge stream.'
                         : topic.id === 'union-find'
-                          ? 'Two shortcuts keep lookups fast: path compression shortens routes to the leader, and union by rank keeps groups shallow.'
-                          : 'Exact search checks 4! = 24 tours here; nearest neighbor checks one quick tour but can miss the best.'}
+                          ? 'Two shortcuts keep leaders close: path compression and union by rank.'
+                          : 'Checking every route means 24 routes for these 4 stops, and the count explodes as stops are added. The quick method builds just one route.'}
             </ExplainTerms>
           </p>
         </aside>
       </div>
+      <LessonDeepDive topicId={topic.id} />
       <details className="sorting-reference">
         <summary>
           Methods worth knowing <span>{topic.methods.length} APPROACHES ↗</span>

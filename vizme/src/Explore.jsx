@@ -40,7 +40,10 @@ function Explore({ onOpenTopic }) {
           <h1>Visualize and understand algorithms.</h1>
           <p className="lede">
             Search a topic, then explore the problem it solves and step through how the method
-            works.
+            works.{' '}
+            <a href="/guide" onClick={(event) => openTopic(event, { id: 'guide' })}>
+              New here? See how a lesson works ↗
+            </a>
           </p>
         </div>
         <div className="explore-aside">

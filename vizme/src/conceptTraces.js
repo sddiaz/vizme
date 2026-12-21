@@ -5,8 +5,12 @@ export const hashContacts = [
   { key: 'Maya', value: 'Engineering' },
 ];
 export const hashSlotCount = 5;
-export const hashKey = (key) =>
-  [...key].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % hashSlotCount;
+// The demo hash: add up the letters' character codes, divide by the number of
+// slots, and keep the remainder. Real hash functions mix the bits far more.
+export const letterSum = (key) => [...key].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
+export const hashKey = (key) => letterSum(key) % hashSlotCount;
+const explainHash = (key) =>
+  `${key}’s letter codes add up to ${letterSum(key)}. ${letterSum(key)} ÷ ${hashSlotCount} leaves a remainder of ${hashKey(key)}, so ${key} belongs in slot ${hashKey(key)}.`;
 
 export function createHashTrace(target = 'Maya') {
   const slots = Array.from({ length: hashSlotCount }, () => []);
@@ -21,18 +25,26 @@ export function createHashTrace(target = 'Maya') {
       found,
       comparisons,
     });
-  record(null, null, 'Build an index so a contact can be found by name.');
+  record(
+    null,
+    null,
+    `First, store four contacts. Each name is turned into a slot number, and the contact goes in that slot.`,
+  );
   for (const contact of hashContacts) {
     const slot = hashKey(contact.key);
     slots[slot].push(contact);
     record(
       slot,
       contact.key,
-      `${contact.key} hashes to slot ${slot}. ${slots[slot].length > 1 ? 'This slot already holds a key, so keep both in its bucket.' : 'Place the key here.'}`,
+      `${explainHash(contact.key)} ${slots[slot].length > 1 ? `Slot ${slot} is already taken (a collision), so both names share it.` : ''}`.trim(),
     );
   }
   const slot = hashKey(target);
-  record(slot, null, `Look up ${target}. The hash points directly to slot ${slot}.`);
+  record(
+    slot,
+    null,
+    `Now look up ${target}. Do the same math: ${explainHash(target)} Go straight there, with no need to check the other slots.`,
+  );
   for (const contact of slots[slot]) {
     comparisons += 1;
     const found = contact.key === target;
@@ -40,19 +52,23 @@ export function createHashTrace(target = 'Maya') {
       slot,
       contact.key,
       found
-        ? `Found ${target}: ${contact.value}. The key distinguishes it from other entries in this bucket.`
-        : `${contact.key} is in the same bucket, but it is not ${target}. Check the next key.`,
+        ? `Found ${target}: ${contact.value}. Only ${comparisons} ${comparisons === 1 ? 'name was' : 'names were'} checked.`
+        : `${contact.key} is in this slot too, but it is not ${target}. Check the next name in the slot.`,
       found,
     );
     if (found) return steps;
   }
-  record(slot, null, `${target} is not in this bucket, so the lookup is complete.`);
+  record(
+    slot,
+    null,
+    `${target} is not in slot ${slot}, so ${target} is not stored anywhere. No other slot needed checking.`,
+  );
   return steps;
 }
 
 export const arrayValues = [4, 7, 2, 9, 5, 8, 3];
-export function createWindowTrace(windowSize = 3) {
-  if (!Number.isInteger(windowSize) || windowSize < 1 || windowSize > arrayValues.length)
+export function createWindowTrace(windowSize = 3, values = arrayValues) {
+  if (!Number.isInteger(windowSize) || windowSize < 1 || windowSize > values.length)
     throw new Error('Invalid window size');
   const steps = [
     {
@@ -61,15 +77,16 @@ export function createWindowTrace(windowSize = 3) {
       sum: 0,
       bestSum: 0,
       bestStart: null,
+      values,
       detail: `Find the ${windowSize}-day stretch with the most visits.`,
     },
   ];
   let sum = 0;
   let bestSum = -Infinity;
   let bestStart = null;
-  for (let index = 0; index < arrayValues.length; index += 1) {
-    sum += arrayValues[index];
-    if (index >= windowSize) sum -= arrayValues[index - windowSize];
+  for (let index = 0; index < values.length; index += 1) {
+    sum += values[index];
+    if (index >= windowSize) sum -= values[index - windowSize];
     if (index < windowSize - 1) continue;
     const start = index - windowSize + 1;
     if (sum > bestSum) {
@@ -78,6 +95,7 @@ export function createWindowTrace(windowSize = 3) {
     }
     steps.push({
       start,
+      values,
       size: windowSize,
       sum,
       bestSum,
@@ -148,6 +166,22 @@ export function createTopoTrace() {
       : 'A cycle of prerequisites prevents a complete order.',
   );
   return steps;
+}
+
+// For the "plan it yourself" mode: which prerequisites of a course are not taken yet.
+export function missingPrerequisites(id, taken) {
+  return topoEdges
+    .filter(([, to]) => to === id)
+    .map(([from]) => from)
+    .filter((from) => !taken.includes(from));
+}
+
+// Total length of a route through the stops, by id.
+export function tourCost(ids) {
+  const byId = Object.fromEntries(tspNodes.map((node) => [node.id, node]));
+  return ids
+    .slice(1)
+    .reduce((total, id, index) => total + tspDistance(byId[ids[index]], byId[id]), 0);
 }
 
 export const pathNodes = [
@@ -234,15 +268,16 @@ export function createShortestTrace(start = 'A', target = 'F') {
 }
 
 export const scoreStream = [21, 14, 33, 9, 27, 40, 18];
-export function createHeapTrace(limit = 3) {
-  if (!Number.isInteger(limit) || limit < 1 || limit > scoreStream.length)
+export function createHeapTrace(limit = 3, stream = scoreStream) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > stream.length)
     throw new Error('Invalid heap size');
   const heap = [];
   const steps = [];
-  const record = (seen, active, detail) => steps.push({ seen, active, heap: [...heap], detail });
+  const record = (seen, active, detail) =>
+    steps.push({ seen, active, heap: [...heap], detail, stream });
   record(0, null, `Keep the top ${limit} scores without sorting the whole stream.`);
-  for (let index = 0; index < scoreStream.length; index += 1) {
-    const score = scoreStream[index];
+  for (let index = 0; index < stream.length; index += 1) {
+    const score = stream[index];
     let detail;
     if (heap.length < limit) {
       heap.push(score);
@@ -274,7 +309,7 @@ export function createHeapTrace(limit = 3) {
     record(index + 1, score, detail);
   }
   record(
-    scoreStream.length,
+    stream.length,
     null,
     `The top ${limit} scores are ${[...heap].sort((a, b) => b - a).join(', ')}.`,
   );
@@ -315,11 +350,19 @@ export function createUnionTrace() {
     });
   }
   const connected = [];
-  record(null, connected, 'Each station begins in its own connected group.');
+  record(
+    null,
+    connected,
+    'Before any roads are built, each town is its own group and its own leader.',
+  );
   for (const [from, to] of unionEdges) {
     const left = find(from),
       right = find(to);
-    record([from, to], connected, `Add ${from}–${to}. Their group roots are ${left} and ${right}.`);
+    record(
+      [from, to],
+      connected,
+      `Build a road ${from}–${to}. ${from}’s leader is ${left}; ${to}’s leader is ${right}.`,
+    );
     if (left !== right) {
       if (rank[left] < rank[right]) parent[left] = right;
       else if (rank[left] > rank[right]) parent[right] = left;
@@ -333,11 +376,11 @@ export function createUnionTrace() {
       [from, to],
       connected,
       left === right
-        ? `${from} and ${to} were already connected.`
-        : `Merge the two groups. There are now ${new Set(unionNodes.map((node) => find(node.id))).size} groups.`,
+        ? `${from} and ${to} share a leader, so they were already connected. This road closes a loop.`
+        : `Different leaders, so merge: one leader now points to the other. There are now ${new Set(unionNodes.map((node) => find(node.id))).size} groups.`,
     );
   }
-  record(null, connected, 'All six stations now belong to one connected group.');
+  record(null, connected, 'All six towns now belong to one connected group.');
   return steps;
 }
 

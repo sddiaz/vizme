@@ -1,8 +1,9 @@
 export const codeExamplesB = {
   tries: {
     main: {
-      name: 'Trie insert and prefix search',
-      summary: 'Store shared character paths so a prefix follows only its own branch.',
+      name: 'Trie insert, word search, and prefix search',
+      summary:
+        'Words share letter paths. A whole word must end on a marked node; a prefix only needs the path to exist.',
       code: {
         cpp: `#include <memory>
 #include <string_view>
@@ -24,15 +25,23 @@ public:
     }
     node->terminal = true;
   }
-  bool startsWith(std::string_view prefix) const {
+  // Follow one edge per character; nullptr means the path does not exist.
+  const Node* walk(std::string_view text) const {
     const Node* node = &root;
-    for (char ch : prefix) {
+    for (char ch : text) {
       auto it = node->child.find(ch);
-      if (it == node->child.end()) return false;
+      if (it == node->child.end()) return nullptr;
       node = it->second.get();
     }
-    return true;
+    return node;
   }
+  // A whole word must end on a node marked as the end of a word.
+  bool search(std::string_view word) const {
+    const Node* node = walk(word);
+    return node != nullptr && node->terminal;
+  }
+  // A prefix only needs the path to exist.
+  bool startsWith(std::string_view prefix) const { return walk(prefix) != nullptr; }
 };`,
         python: `from __future__ import annotations
 from dataclasses import dataclass, field
@@ -54,13 +63,23 @@ class Trie:
             node = node.children[ch]
         node.terminal = True
 
-    def starts_with(self, prefix: str) -> bool:
+    def _walk(self, text: str) -> Node | None:
+        # Follow one edge per character; None means the path does not exist.
         node = self.root
-        for ch in prefix:
+        for ch in text:
             if ch not in node.children:
-                return False
+                return None
             node = node.children[ch]
-        return True`,
+        return node
+
+    def search(self, word: str) -> bool:
+        # A whole word must end on a node marked as the end of a word.
+        node = self._walk(word)
+        return node is not None and node.terminal
+
+    def starts_with(self, prefix: str) -> bool:
+        # A prefix only needs the path to exist.
+        return self._walk(prefix) is not None`,
         typescript: `class TrieNode {
   readonly children = new Map<string, TrieNode>();
   terminal = false;
@@ -75,14 +94,23 @@ class Trie {
     }
     node.terminal = true;
   }
-  startsWith(prefix: string): boolean {
+  // Follow one edge per character; null means the path does not exist.
+  private walk(text: string): TrieNode | null {
     let node = this.root;
-    for (const ch of prefix) {
+    for (const ch of text) {
       const next = node.children.get(ch);
-      if (!next) return false;
+      if (!next) return null;
       node = next;
     }
-    return true;
+    return node;
+  }
+  // A whole word must end on a node marked as the end of a word.
+  search(word: string): boolean {
+    return this.walk(word)?.terminal ?? false;
+  }
+  // A prefix only needs the path to exist.
+  startsWith(prefix: string): boolean {
+    return this.walk(prefix) !== null;
   }
 }`,
       },

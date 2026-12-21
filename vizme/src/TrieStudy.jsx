@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { LessonDeepDive, LessonIntro } from './LessonGuide';
+import { InputPanel, ListInput, useCursorGoal } from './StudyControls';
 import { topics } from './topicCatalog';
 import { createTrieTrace, trieNodes, trieEdges, trieWords } from './trieTrace';
 const topic = topics.find((item) => item.id === 'tries');
@@ -27,6 +29,14 @@ function TrieStudy() {
     return () => window.clearInterval(timer);
   }, [playing, trace.length]);
   const nodeById = Object.fromEntries(trieNodes.map((node) => [node.id, node]));
+  const goal = useCursorGoal(
+    `Find every word that starts with “${prefix}”. Press → to follow the letters, or click a letter.`,
+  );
+  function choosePrefix(value) {
+    setPlaying(false);
+    setStepIndex(0);
+    setPrefix(value);
+  }
   return (
     <main id="top" className="workspace">
       <div className="eyebrow">
@@ -45,6 +55,7 @@ function TrieStudy() {
           <small>/ 20</small>
         </div>
       </div>
+      <LessonIntro topicId="tries" />
       <div className="work-grid">
         <section className="stage-panel" aria-label="Trie visualization">
           <div className="panel-heading">
@@ -56,7 +67,8 @@ function TrieStudy() {
               {String(trace.length - 1).padStart(2, '0')}
             </span>
           </div>
-          <div className="paper-stage trie-stage">
+          <div className="paper-stage trie-stage" {...goal.handlers}>
+            {goal.overlay}
             <div className="stage-backdrop" aria-hidden="true">
               <span>V / 005</span>
               <span>WORD INDEX</span>
@@ -93,7 +105,19 @@ function TrieStudy() {
               {trieNodes.map((node) => (
                 <g
                   key={node.id}
-                  className={`graph-node ${step.active === node.id ? 'graph-current' : step.path.includes(node.id) ? 'graph-visited' : ''}`}
+                  role={node.id === 'root' ? undefined : 'button'}
+                  tabIndex={node.id === 'root' ? undefined : 0}
+                  aria-label={
+                    node.id === 'root' ? undefined : `Search for words starting with ${node.id}`
+                  }
+                  onClick={node.id === 'root' ? undefined : () => choosePrefix(node.id)}
+                  onKeyDown={(event) => {
+                    if (node.id !== 'root' && (event.key === 'Enter' || event.key === ' ')) {
+                      event.preventDefault();
+                      choosePrefix(node.id);
+                    }
+                  }}
+                  className={`graph-node ${node.id === 'root' ? '' : 'is-clickable'} ${step.active === node.id ? 'graph-current' : step.path.includes(node.id) ? 'graph-visited' : ''}`}
                 >
                   <circle cx={node.x + 4} cy={node.y + 6} r="24" className="graph-node-depth" />
                   <circle cx={node.x} cy={node.y} r="24" className="graph-node-face" />
@@ -108,7 +132,9 @@ function TrieStudy() {
             </svg>
             <div className="stage-caption">
               <span>FIG. 05</span>
-              <span>Shared prefixes / terminal words marked in orange</span>
+              <span>
+                Stores {trieWords.join(', ')} / orange dot = a word ends here / click a letter
+              </span>
             </div>
           </div>
           <div className="stage-toolbar">
@@ -177,24 +203,29 @@ function TrieStudy() {
             <span>FIELD NOTES</span>
             <span className="notes-number">05 / 20</span>
           </div>
-          <label className="algorithm-select">
-            PREFIX
-            <select
-              value={prefix}
-              onChange={(event) => {
-                setPlaying(false);
-                setStepIndex(0);
-                setPrefix(event.target.value);
-              }}
+          <div className="study-controls">
+            <InputPanel
+              title="Pick what was typed"
+              note="Click any letter in the trie, or type the start of a word below."
             >
-              <option value="te">te</option>
-              <option value="inn">inn</option>
-              <option value="to">to</option>
-              <option value="ta">ta (missing)</option>
-            </select>
-          </label>
+              <ListInput
+                label="START OF A WORD"
+                value={prefix}
+                parse={(text) => {
+                  const value = text.trim().toLowerCase();
+                  return /^[a-z]{1,4}$/.test(value)
+                    ? { value }
+                    : { error: 'Use 1 to 4 letters, a to z.' };
+                }}
+                onApply={choosePrefix}
+                hint="Try “ta”: no stored word starts that way."
+              />
+            </InputPanel>
+          </div>
           <span className="note-kicker">THE RULE / TRIE</span>
-          <h2>Follow one connection for each letter.</h2>
+          <h2>
+            Follow one connection for each letter. Where the path ends, every word below matches.
+          </h2>
           <p className="step-detail" aria-live="polite">
             <ExplainTerms>{step.detail}</ExplainTerms>
           </p>
@@ -218,6 +249,7 @@ function TrieStudy() {
           </p>
         </aside>
       </div>
+      <LessonDeepDive topicId="tries" />
       <CodeWorkbook topicId="tries" />
       <footer className="page-footer">
         <span>VIZME / ALGORITHMS MADE VISIBLE</span>

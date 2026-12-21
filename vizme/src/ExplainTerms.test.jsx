@@ -1,6 +1,9 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ExplainTerms from './ExplainTerms';
+import { lessonGuides } from './lessonGuides';
+import { practice } from './practice';
+import { topics } from './topicCatalog';
 
 test('explains highlighted terms by keyboard and click', () => {
   render(
@@ -26,12 +29,8 @@ test('keeps the tooltip fully inside the viewport', () => {
   });
   window.innerHeight = 600;
   const rect = { left: 300, right: 340, top: 200, bottom: 220, width: 40, height: 20 };
-  const restoreRects = vi
-    .spyOn(HTMLElement.prototype, 'getClientRects')
-    .mockReturnValue([rect]);
-  const restoreHeight = vi
-    .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
-    .mockReturnValue(80);
+  const restoreRects = vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([rect]);
+  const restoreHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(80);
   render(
     <p>
       <ExplainTerms>Pick a pivot.</ExplainTerms>
@@ -47,6 +46,21 @@ test('keeps the tooltip fully inside the viewport', () => {
   expect(parseFloat(tip.style.top)).toBeGreaterThanOrEqual(8);
   restoreRects.mockRestore();
   restoreHeight.mockRestore();
+});
+
+test('every lesson has complete guide content and practice', () => {
+  for (const topic of topics) {
+    const guide = lessonGuides[topic.id];
+    expect(guide, topic.id).toBeDefined();
+    for (const field of ['model', 'why']) expect(guide[field], topic.id).toBeTruthy();
+    for (const field of ['mechanics', 'complexity', 'recognize', 'misconceptions'])
+      expect(guide[field].length, `${topic.id}.${field}`).toBeGreaterThan(0);
+    expect(practice[topic.id]?.length, `${topic.id} practice`).toBeGreaterThan(0);
+    for (const problem of practice[topic.id]) {
+      expect(problem, topic.id).toHaveLength(4);
+      expect(['Easy', 'Medium', 'Hard']).toContain(problem[2]);
+    }
+  }
 });
 
 test('underlines a repeated term only the first time', () => {
