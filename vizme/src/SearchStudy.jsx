@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { topics } from './topicCatalog';
 import { catalogValues, catalogTarget, createSearchTrace } from './searchTrace';
+
+const topic = topics.find((item) => item.id === 'searching');
 
 function SearchStudy() {
   const [method, setMethod] = useState('binary');
@@ -34,8 +37,8 @@ function SearchStudy() {
         <div>
           <h1>Searching</h1>
           <p className="lede">
-            Example: Find {catalogTarget} in a sorted list. Which values can you rule out after each
-            guess?
+            <strong>{topic.problem}</strong>{' '}
+            <ExplainTerms>{`Here, find ${catalogTarget} in a sorted list of values. Each guess lets you rule out every value on the wrong side of it, so you never need to check them all.`}</ExplainTerms>
           </p>
         </div>
         <div className="chapter-index" aria-hidden="true">

@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { topics } from './topicCatalog';
 import { createGraphTrace, graphEdges, graphNodes } from './graphTrace';
+
+const topic = topics.find((item) => item.id === 'graph-traversal');
 
 function GraphStudy() {
   const [method, setMethod] = useState('bfs');
@@ -40,8 +43,9 @@ function GraphStudy() {
         <div>
           <h1>Graph traversal</h1>
           <p className="lede">
-            Example: Find a route from station A to station F. Compare how breadth-first and
-            depth-first search explore the network.
+            <strong>{topic.problem}</strong> <ExplainTerms>{topic.context}</ExplainTerms> Here, start
+            at station A and head for station F, and compare how breadth-first and depth-first
+            search explore the network.
           </p>
         </div>
         <div className="chapter-index" aria-hidden="true">

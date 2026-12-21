@@ -5,9 +5,10 @@ export const structureLessons = {
     type: 'Data structure',
     status: 'Interactive study',
     tags: ['linked list', 'reverse', 'pointer', 'cycle', 'slow fast'],
-    problem: 'How do you reverse a chain of items?',
-    context: 'Each item points to the next. Turn those links around one at a time.',
-    idea: 'Save the next link before changing it.',
+    problem: 'How do you reverse a chain of items when each item only knows the next one?',
+    context:
+      'A linked list is a chain: each item holds a value and a link to the item after it, and you can only move forward. To reverse it, turn every link around so it points to the item before.',
+    idea: 'Save where a link points before you turn it around, or you lose the rest of the chain.',
     methods: [
       ['Reverse a list', 'Point each item back to the one before it.'],
       [
@@ -24,9 +25,10 @@ export const structureLessons = {
     type: 'Data structure',
     status: 'Interactive study',
     tags: ['tree', 'binary tree', 'dfs', 'bfs', 'depth', 'recursive', 'bst'],
-    problem: 'How deep is this tree?',
-    context: 'Start at the top. The depth is the number of items on the longest path down.',
-    idea: 'Find the depth of each side, then add one for the current item.',
+    problem: 'How many levels deep is a tree?',
+    context:
+      'A tree is like a family tree or a folder structure: one item at the top (the root) with branches leading down. In a binary tree, each item has at most two branches, left and right. The depth is the number of items on the longest path from the top to the bottom.',
+    idea: 'An item’s depth is one for itself plus the depth of its deeper side.',
     methods: [
       ['Depth-first search', 'Follow one branch, then come back and try the other.'],
       ['Breadth-first search', 'Visit every item on one level before moving down.'],

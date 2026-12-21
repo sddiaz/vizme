@@ -76,7 +76,7 @@ test('direct topic paths open their topic after refresh', () => {
   window.history.replaceState(null, '', '/hash-tables');
   render(<App />);
   expect(screen.getByRole('heading', { name: 'Hash tables', level: 1 })).toBeInTheDocument();
-  expect(screen.getByText(/store a phone number under a name/i)).toBeInTheDocument();
+  expect(screen.getByText(/contacts app shows Maya/i)).toBeInTheDocument();
 });
 
 test.each(topics.map((topic) => [topic.id, topic.name]))(

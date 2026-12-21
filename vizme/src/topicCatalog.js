@@ -10,10 +10,10 @@ export const topics = [
     type: 'Algorithm',
     status: 'Interactive study',
     tags: ['array', 'order', 'prices', 'sort'],
-    problem: 'How can a program put data in order?',
+    problem: 'How do you put a list of values in order, such as cheapest price first?',
     context:
-      'A store lists prices, a leaderboard ranks scores, and a scheduler orders jobs by deadline. The rule must work for eight values and for millions.',
-    idea: 'Compare values and move them into a consistent order. The choice of method changes the work, memory, and guarantees.',
+      'An online store shows the lowest prices first. A program needs clear steps for doing this with eight values or eight million. Different sorting methods trade off speed, memory, and simplicity.',
+    idea: 'Compare values and move them until the whole list is in order. Each method does this with different steps.',
     methods: [
       ['Bubble sort', 'Swap neighboring values that are out of order until a pass makes no swaps.'],
       ['Selection sort', 'Find the smallest remaining value and place it at the next position.'],
@@ -55,10 +55,10 @@ export const topics = [
     type: 'Algorithm',
     status: 'Interactive study',
     tags: ['array', 'linear search', 'binary search', 'dictionary', 'lookup', 'find'],
-    problem: 'How do you find one item without checking everything?',
+    problem: 'How do you find one item in a list without checking every item?',
     context:
-      'A dictionary finds a word, a store looks up a product, and an app locates a contact. Ordered data lets each inspection eliminate many candidates.',
-    idea: 'Use the structure of the data to decide where to look next.',
+      'To find a word in a dictionary, you open near the middle and rule out half the pages, then repeat. A program can do the same on a sorted list: each guess removes many items that cannot be the answer.',
+    idea: 'Use the order of the list to rule out many items with every check.',
     methods: [
       ['Linear search', 'Check items in sequence until the target is found or the list ends.'],
       ['Binary search', 'Inspect the midpoint of sorted data and discard the impossible half.'],
@@ -80,10 +80,10 @@ export const topics = [
     type: 'Algorithm',
     status: 'Interactive study',
     tags: ['graph', 'bfs', 'dfs', 'breadth first', 'depth first', 'network', 'route', 'grid'],
-    problem: 'Which places can you reach from here?',
+    problem: 'Starting at one place in a network, how do you visit every place you can reach?',
     context:
-      'Transit maps connect stations, crawlers follow webpages, and games search grid cells. A traversal explores these networks without getting trapped in cycles.',
-    idea: 'Track visited nodes and a frontier of nodes still to examine.',
+      'On a subway map, stations are linked by tracks. Starting at station A, you want to visit every station you can get to, once each, without going around in circles. Web crawlers and games explore networks the same way.',
+    idea: 'Remember which places you have visited, and keep a list of places still to check.',
     methods: [
       [
         'Breadth-first search',
@@ -117,10 +117,10 @@ export const topics = [
       'parentheses',
       'histogram',
     ],
-    problem: 'What should be processed next when order matters?',
+    problem: 'How do you decide which item to handle next: the newest or the oldest?',
     context:
-      'An editor undoes the latest action, a service queue handles the oldest request, and a forecast finds the next warmer day. Each needs a different rule for what to process next.',
-    idea: 'A stack removes the newest item; a queue removes the oldest. A monotonic stack discards candidates that a newer value makes irrelevant.',
+      'An editor’s undo button reverses the most recent action first. A help desk serves the person who has waited the longest. Both keep items in order, but they take the next item from opposite ends.',
+    idea: 'A stack gives back the newest item first. A queue gives back the oldest item first.',
     methods: [
       ['Stack / LIFO', 'Push new work on top and pop the most recent item first.'],
       ['Queue / FIFO', 'Enqueue work and remove it in arrival order.'],
@@ -152,10 +152,10 @@ export const topics = [
     type: 'Data structure',
     status: 'Interactive study',
     tags: ['trie', 'prefix tree', 'autocomplete', 'word search', 'dictionary', 'strings'],
-    problem: 'How can a dictionary answer prefix questions quickly?',
+    problem: 'How do you quickly find every saved word that starts with the letters someone typed?',
     context:
-      'Autocomplete suggests words, a spell-checker tests prefixes, and a router matches path segments. Shared prefixes avoid rechecking every whole string.',
-    idea: 'Store characters along shared paths. Following a prefix reaches only the words beneath it.',
+      'When you type “te” into a search box, autocomplete suggests “tea”, “team”, and “tent”. A trie (say “try”) stores words as paths of letters, so words that begin the same way share the same path.',
+    idea: 'Store each word one letter at a time along shared paths. Following a prefix leads only to the words that start with it.',
     methods: [
       ['Insert', 'Walk or create one edge per character and mark the terminal node.'],
       ['Exact search', 'Follow the word and require a terminal marker at its end.'],
@@ -183,9 +183,9 @@ export const topics = [
     type: 'Data structure',
     status: 'Interactive study',
     tags: ['hash map', 'dictionary', 'key value', 'lookup', 'collision', 'set', 'frequency'],
-    problem: 'How can you retrieve a value by name quickly?',
+    problem: 'How do you find a stored value by its name without scanning the whole list?',
     context:
-      'A contact list finds a name, a cache retrieves a saved result, and a frequency counter tallies repeated values. Each needs fast access by key.',
+      'A contacts app shows Maya’s details the moment you search, even with thousands of contacts. A hash table does this by turning each name into the spot where its details are stored, so there is no need to read every contact.',
     idea: 'Use a hash function to choose where to store a key. If two keys land together, keep both.',
     methods: [
       ['Hash map', 'Associate keys with values for fast average-case lookup and updates.'],
@@ -212,10 +212,10 @@ export const topics = [
     type: 'Data structure',
     status: 'Interactive study',
     tags: ['array', 'list', 'index', 'two pointers', 'sliding window', 'prefix sum'],
-    problem: 'How do you inspect ordered positions efficiently?',
+    problem: 'How do you find the best stretch of consecutive days in a row of daily numbers?',
     context:
-      'A playlist jumps to a track, a sorted list finds a pair with a target sum, and a dashboard totals a range of daily scores. Positions make each operation possible.',
-    idea: 'An array keeps items in order. Use their positions to find and compare them.',
+      'A website counts its visitors each day and stores the counts in a row, called an array. Each count has a numbered position, its index, starting at 0 for the first day. A sliding window (a short stretch of neighboring days that moves along one day at a time) finds the busiest three days in a row.',
+    idea: 'Slide the window along the row: add the new day, drop the oldest day, and keep the best total.',
     methods: [
       ['Two pointers', 'Move two indices according to a condition, often from opposite ends.'],
       ['Sliding window', 'Maintain a valid contiguous range while moving its boundaries.'],
@@ -238,10 +238,10 @@ export const topics = [
     type: 'Data structure',
     status: 'Interactive study',
     tags: ['heap', 'priority queue', 'top k', 'kth largest', 'min heap', 'max heap'],
-    problem: 'How do you keep the next most important item ready?',
+    problem: 'How do you quickly get the highest-priority item from a collection that keeps changing?',
     context:
-      'A scheduler chooses the next urgent job, a leaderboard keeps the top ten scores, and a stream merges sorted logs. Each needs the next best item quickly.',
-    idea: 'Keep the smallest item at the top of a heap so it is easy to find.',
+      'A game shows the three highest scores while new scores keep arriving. Sorting everything after each score is slow. A heap keeps the item you care about at the top, so you can read or replace it right away.',
+    idea: 'Keep a small heap of the best scores so far. Its top is the lowest of them, so it is the first to be replaced by a better score.',
     methods: [
       ['Min / max heap', 'Maintain a complete tree whose parent outranks its children.'],
       ['Top K', 'Keep a heap of only the K best candidates seen so far.'],
@@ -263,10 +263,10 @@ export const topics = [
     type: 'Graph algorithm',
     status: 'Interactive study',
     tags: ['graph', 'dag', 'dependencies', 'ordering', 'build system', 'prerequisite', 'kahn'],
-    problem: 'What order makes every dependency come first?',
+    problem: 'Given courses and their prerequisites, in what order can you take them all?',
     context:
-      'A build compiles dependencies first, a course plan respects prerequisites, and a workflow starts tasks only when their inputs are ready.',
-    idea: 'Start with tasks that have no prerequisites. As you finish each one, unlock the tasks waiting for it.',
+      'To graduate, you must take a list of classes, and some require others first: Algorithms needs Intro CS and Calculus. Topological sorting finds an order where every course comes after its prerequisites. Build tools and task planners use the same idea.',
+    idea: 'Start with courses that have no prerequisites. As you finish each one, unlock the courses that were waiting for it.',
     methods: [
       [
         'Kahn’s algorithm',
@@ -294,10 +294,10 @@ export const topics = [
     type: 'Graph algorithm',
     status: 'Interactive study',
     tags: ['graph', 'bfs', 'dijkstra', 'weighted', 'route', 'distance'],
-    problem: 'What is the least expensive route from here?',
+    problem: 'What is the cheapest route between two locations?',
     context:
-      'A map finds the fewest transfers, a delivery service minimizes travel time, and a game character seeks the least costly path. Edge weights determine which method applies.',
-    idea: 'Always explore the cheapest route found so far, then update the cost of its neighbors.',
+      'A map app finds the quickest way from your start to your destination when every road takes a different amount of time. Each road has a cost, such as minutes of travel, and the best route has the smallest total. Here, find the cheapest route from A to F.',
+    idea: 'Always extend the cheapest route found so far, then update the best known cost of the places next to it.',
     methods: [
       [
         'BFS shortest path',
@@ -325,9 +325,9 @@ export const topics = [
     type: 'Data structure',
     status: 'Interactive study',
     tags: ['graph', 'disjoint set', 'connectivity', 'cycle', 'kruskal', 'components'],
-    problem: 'Do these two items belong to the same group?',
+    problem: 'How do you quickly tell whether two items are already connected?',
     context:
-      'A network groups connected devices, a map merges new roads into regions, and a graph builder rejects cycle-forming edges. Repeated traversals waste work as connections arrive.',
+      'As new roads are built, a map app must answer: can you get from town A to town B? Searching the whole map after every new road is slow. Union-Find keeps towns in groups, each with a leader, so the check is just comparing two leaders.',
     idea: 'Give each group a leader. When two groups connect, join them under one leader.',
     methods: [
       ['Find', 'Follow parent links to the root that represents a group.'],
@@ -347,10 +347,10 @@ export const topics = [
     type: 'Advanced graph problem',
     status: 'Interactive study',
     tags: ['graph', 'tsp', 'route', 'optimization', 'cities', 'traveling salesman'],
-    problem: 'What is the shortest route that visits every stop?',
+    problem: 'What is the shortest round trip that visits every stop exactly once?',
     context:
-      'A courier visits every delivery stop, a machine drills every required point, and a technician inspects every site before returning. Possible routes grow rapidly with the number of stops.',
-    idea: 'Try the closest stop first for a quick route, or check every route to find the shortest one.',
+      'A delivery driver must visit several addresses and then return to the depot. The number of possible orders explodes as stops are added, so checking them all gets very slow. A quick shortcut is to always drive to the nearest stop not yet visited, but that can miss the best route.',
+    idea: 'Compare a quick method (go to the nearest unvisited stop) with checking every possible order to find the true shortest.',
     methods: [
       ['Exhaustive search', 'Check every possible tour; accurate but scales factorially.'],
       ['Subset dynamic programming', 'Reuse the best cost for a visited subset and last stop.'],

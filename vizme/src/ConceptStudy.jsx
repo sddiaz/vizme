@@ -343,19 +343,6 @@ function TspStage({ step }) {
   );
 }
 
-const examples = {
-  'hash-tables':
-    'Example: Store a phone number under a name, then look it up without scanning every contact.',
-  arrays:
-    'Example: Store daily temperatures in order; index 0 gives the first day. A sliding window can find the warmest three-day stretch.',
-  heaps: 'Example: Keep the three highest scores as new scores arrive.',
-  'topological-sort':
-    'Example: Install dependencies before running a build, and run tests before deploying.',
-  'shortest-path': 'Example: Find the quickest route when each road has a different travel time.',
-  'union-find': 'Example: As roads are added, check whether two towns are connected.',
-  'traveling-salesperson': 'Example: Visit every delivery address once and return to the depot.',
-};
-
 function ConceptStudy({ topic }) {
   const [stepIndex, setStepIndex] = useState(1);
   const [playing, setPlaying] = useState(false);
@@ -448,7 +435,7 @@ function ConceptStudy({ topic }) {
         <div>
           <h1>{topic.name}</h1>
           <p className="lede">
-            <strong>{topic.problem}</strong> {examples[topic.id]}
+            <strong>{topic.problem}</strong> <ExplainTerms>{topic.context}</ExplainTerms>
           </p>
         </div>
         <div className="chapter-index" aria-hidden="true">

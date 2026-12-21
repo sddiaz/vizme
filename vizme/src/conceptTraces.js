@@ -93,12 +93,12 @@ export function createWindowTrace(windowSize = 3) {
 }
 
 export const topoNodes = [
-  { id: 'A', label: 'Brief', x: 75, y: 110 },
-  { id: 'B', label: 'Assets', x: 75, y: 250 },
-  { id: 'C', label: 'Build', x: 250, y: 180 },
-  { id: 'D', label: 'Review', x: 430, y: 95 },
-  { id: 'E', label: 'Test', x: 430, y: 260 },
-  { id: 'F', label: 'Launch', x: 610, y: 180 },
+  { id: 'A', label: 'Intro CS', x: 75, y: 110 },
+  { id: 'B', label: 'Calculus', x: 75, y: 250 },
+  { id: 'C', label: 'Algorithms', x: 250, y: 180 },
+  { id: 'D', label: 'AI', x: 430, y: 95 },
+  { id: 'E', label: 'Systems', x: 430, y: 260 },
+  { id: 'F', label: 'Capstone', x: 610, y: 180 },
 ];
 export const topoEdges = [
   ['A', 'C'],
@@ -124,13 +124,13 @@ export function createTopoTrace() {
       indegree: { ...indegree },
       detail,
     });
-  record(null, 'Brief and Assets have no prerequisites, so both are ready.');
+  record(null, 'Intro CS and Calculus have no prerequisites, so you can take either one first.');
   while (queue.length) {
     const current = queue.shift();
     order.push(current);
     record(
       current,
-      `${topoNodes.find((node) => node.id === current).label} can run now. Remove it from the dependency graph.`,
+      `${topoNodes.find((node) => node.id === current).label} can be taken now. Mark it as taken and remove it from the prerequisites of later courses.`,
     );
     for (const [, to] of topoEdges.filter(([from]) => from === current)) {
       indegree[to] -= 1;
@@ -145,7 +145,7 @@ export function createTopoTrace() {
     null,
     order.length === topoNodes.length
       ? `A valid order is ${order.map((id) => topoNodes.find((node) => node.id === id).label).join(' → ')}.`
-      : 'A dependency cycle prevents a complete order.',
+      : 'A cycle of prerequisites prevents a complete order.',
   );
   return steps;
 }

@@ -225,8 +225,8 @@ function App() {
               <div>
                 <h1>Sorting</h1>
                 <p className="lede">
-                  <strong>Put values in a chosen order.</strong> Example: Show a shopper the lowest
-                  prices first. Sort these eight values, then watch an algorithm do the same.
+                  <strong>{sortingTopic.problem}</strong> {sortingTopic.context} Sort these eight
+                  values yourself, then watch an algorithm do the same.
                 </p>
               </div>
               <div className="chapter-index" aria-hidden="true">

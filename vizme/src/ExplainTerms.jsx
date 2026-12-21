@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 const definitions = {
   'path compression':
@@ -6,24 +6,43 @@ const definitions = {
   'union by rank':
     'Join the shorter tree under the taller one, so the paths to the leader stay short.',
   'hash function': 'A rule that turns a name or number into a place to look, like a locker number.',
+  'hash table':
+    'A way to store values under names (keys) so you can jump straight to the right spot instead of searching.',
   collision:
     'When two different keys are sent to the same place. We keep both and check which one we want.',
   bucket: 'A small container that holds the items sent to the same place.',
   root: 'The top item in a tree, or the leader used to name a group.',
   prefix: 'The beginning of a word. “ca” is a prefix of “cat” and “car”.',
+  trie: 'A tree of letters where words that start the same share the same path. Say “try”.',
   pivot:
     'A value picked as a reference: put smaller values on one side and larger ones on the other.',
   partition: 'Split items into groups, such as values smaller and larger than a chosen value.',
   frontier: 'The places we have found but have not explored yet.',
   node: 'One item in a network, like a station on a train map.',
   edge: 'A connection between two items, like a road between towns.',
-  heap: 'A way to arrange items so the smallest or largest one is easy to grab.',
+  heap: 'A way to arrange items so the smallest or largest one is always at the top, ready to grab.',
   'priority queue':
     'A waiting line where the most important item goes first, even if it arrived later.',
   'sliding window': 'A small stretch of a list that moves along one place at a time.',
   'monotonic stack': 'A stack kept in order, so old items that can no longer help can be removed.',
   stack: 'A pile where you add and remove things at the top, like a stack of plates.',
   queue: 'A waiting line: the first item added is the first one taken out.',
+  array: 'A row of values stored in order, each with a numbered position.',
+  index:
+    'The number that says where an item sits in a list. Counting starts at 0, so the first item is at index 0.',
+  'linked list':
+    'A chain of items where each item stores its value and a link to the next item. You can only move forward along the links.',
+  'binary tree':
+    'A tree where every item has at most two items below it: one on the left and one on the right.',
+  xor: 'An operation on the bits (0s and 1s) of two numbers. Two equal numbers cancel out to 0.',
+  bits: 'The 0s and 1s that a computer uses to write a number.',
+  'dynamic programming':
+    'Solve a big problem by solving smaller pieces first and saving each answer so it is never worked out twice.',
+  backtracking:
+    'Build an answer one choice at a time. When a choice does not work out, undo it and try another.',
+  greedy: 'Always take the best-looking choice right now, without reconsidering earlier choices.',
+  overlap: 'When two time slots share some of the same time.',
+  cycle: 'A chain that loops back to where it started, so it never ends.',
   dependency: 'Something that must happen before another thing can happen.',
   prerequisite: 'Something you need to finish before you can start the next thing.',
   'path compression and rank':
@@ -32,36 +51,120 @@ const definitions = {
 const terms = Object.keys(definitions).sort((a, b) => b.length - a.length);
 const pattern = new RegExp(`\\b(${terms.join('|')})(s|es)?\\b`, 'gi');
 
+const MARGIN = 8;
+const GAP = 8;
+
+// Place the tooltip with position: fixed so it is never clipped by a parent,
+// then clamp it inside the viewport. Flip below the term when there is no room above.
+function placeTooltip(trigger, tooltip) {
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const width = Math.min(290, viewportWidth - MARGIN * 2);
+  tooltip.style.width = `${width}px`;
+  const anchor = trigger.getClientRects()[0] || trigger.getBoundingClientRect();
+  const height = tooltip.offsetHeight;
+  const left = Math.min(Math.max(anchor.left, MARGIN), viewportWidth - width - MARGIN);
+  const fitsAbove = anchor.top - GAP - height >= MARGIN;
+  const fitsBelow = anchor.bottom + GAP + height <= viewportHeight - MARGIN;
+  let top = fitsAbove || !fitsBelow ? anchor.top - GAP - height : anchor.bottom + GAP;
+  top = Math.min(Math.max(top, MARGIN), Math.max(MARGIN, viewportHeight - height - MARGIN));
+  tooltip.style.left = `${left}px`;
+  tooltip.style.top = `${top}px`;
+}
+
 function Term({ text, definition }) {
-  const [open, setOpen] = useState(false);
+  const [clicked, setClicked] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const id = useId();
+  const triggerRef = useRef(null);
+  const tooltipRef = useRef(null);
+  const visible = clicked || hovered || focused;
+
+  const place = useCallback(() => {
+    if (triggerRef.current && tooltipRef.current) {
+      placeTooltip(triggerRef.current, tooltipRef.current);
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (visible) place();
+  }, [visible, place]);
+
+  useEffect(() => {
+    if (!visible) return undefined;
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [visible, place]);
+
   return (
-    <span className="term-wrap">
+    <span
+      className="term-wrap"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
       <button
+        ref={triggerRef}
         type="button"
         className="term-trigger"
         aria-describedby={id}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        onBlur={() => setOpen(false)}
+        aria-expanded={clicked}
+        onClick={() => setClicked((value) => !value)}
+        onFocus={(event) => {
+          // Only keyboard focus opens the tooltip; a mouse click is handled by onClick.
+          let keyboard = false;
+          try {
+            keyboard = event.target.matches(':focus-visible');
+          } catch {
+            keyboard = false;
+          }
+          setFocused(keyboard);
+        }}
+        onBlur={() => {
+          setClicked(false);
+          setFocused(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            setClicked(false);
+            setHovered(false);
+            setFocused(false);
+          }
+        }}
       >
         {text}
       </button>
-      <span id={id} role="tooltip" className={`term-tooltip ${open ? 'term-tooltip-open' : ''}`}>
+      <span
+        ref={tooltipRef}
+        id={id}
+        role="tooltip"
+        className={`term-tooltip ${visible ? 'term-tooltip-open' : ''}`}
+      >
         {definition}
       </span>
     </span>
   );
 }
 
+// Underline each jargon term the first time it appears in a string, so a sentence is
+// readable and not covered in underlines.
 export default function ExplainTerms({ children }) {
   if (typeof children !== 'string') return children;
+  const seen = new Set();
   return children.split(pattern).reduce((parts, part, index, all) => {
     if (!part) return parts;
-    const definition = definitions[part.toLowerCase()];
-    if (definition && index % 3 === 1) {
+    const key = part.toLowerCase();
+    const definition = definitions[key];
+    if (definition && index % 3 === 1 && !seen.has(key)) {
+      seen.add(key);
       const suffix = all[index + 1] || '';
       parts.push(<Term key={index} text={part + suffix} definition={definition} />);
+    } else if (index % 3 === 1) {
+      parts.push(part + (all[index + 1] || ''));
     } else if (index % 3 !== 2) parts.push(part);
     return parts;
   }, []);

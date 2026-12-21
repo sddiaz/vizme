@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { topics } from './topicCatalog';
 import { temperatures, createMonotonicStackTrace } from './stackTrace';
+const topic = topics.find((item) => item.id === 'stacks');
+
 function StackStudy() {
   const [stepIndex, setStepIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -32,8 +35,9 @@ function StackStudy() {
         <div>
           <h1>Stacks & queues</h1>
           <p className="lede">
-            Example: For each day in a forecast, find how long you must wait for a warmer day. A
-            stack keeps track of days still waiting.
+            <strong>{topic.problem}</strong> <ExplainTerms>{topic.context}</ExplainTerms> Here, for
+            each day in a forecast, find how many days you must wait for a warmer one. A stack
+            keeps track of the days still waiting.
           </p>
         </div>
         <div className="chapter-index" aria-hidden="true">

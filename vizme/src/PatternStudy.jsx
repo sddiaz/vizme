@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
+import ExplainTerms from './ExplainTerms';
 import { patternTrace } from './patternLessons';
 
 export default function PatternStudy({ topic }) {
@@ -32,7 +33,7 @@ export default function PatternStudy({ topic }) {
         <div>
           <h1>{topic.name}</h1>
           <p className="lede">
-            <strong>{topic.problem}</strong> {topic.context}
+            <strong>{topic.problem}</strong> <ExplainTerms>{topic.context}</ExplainTerms>
           </p>
         </div>
       </div>
@@ -132,7 +133,9 @@ export default function PatternStudy({ topic }) {
             <span>HOW IT WORKS</span>
           </div>
           <span className="note-kicker">THE IDEA</span>
-          <h2>{topic.idea}</h2>
+          <h2>
+            <ExplainTerms>{topic.idea}</ExplainTerms>
+          </h2>
           <p className="step-detail" aria-live="polite">
             {step.detail}
           </p>

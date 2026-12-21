@@ -6,8 +6,9 @@ export const patternLessons = {
     type: 'Algorithm pattern',
     status: 'Interactive study',
     tags: ['dp', '1d', 'climbing stairs', 'memoization'],
-    problem: 'How many ways can you climb the stairs?',
-    context: 'You can take one or two steps at a time. Count the ways to reach step 6.',
+    problem: 'How many different ways can you climb a staircase, taking one or two steps at a time?',
+    context:
+      'To reach step 6, your last move came from step 5 or step 4, so count the ways to reach those two steps and add them. Saving each answer so you never work it out twice is called dynamic programming.',
     idea: 'Ways to reach a step = ways to reach the previous step + ways to reach the one before it.',
     methods: [
       ['One-dimensional DP', 'Save answers to smaller problems in a row.'],
@@ -22,8 +23,9 @@ export const patternLessons = {
     type: 'Algorithm pattern',
     status: 'Interactive study',
     tags: ['dp', '2d', 'grid', 'unique paths', '3d'],
-    problem: 'How many paths cross this grid?',
-    context: 'Start at the top left. Move only right or down until you reach the bottom right.',
+    problem: 'How many different routes lead from one corner of a grid to the opposite corner?',
+    context:
+      'Start in the top-left square and move only right or down, like walking city blocks, until you reach the bottom-right square. Count every different route.',
     idea: 'Each square can be reached from above or from the left. Add those counts.',
     methods: [
       ['Two-dimensional DP', 'Store an answer for each row and column.'],
@@ -41,8 +43,9 @@ export const patternLessons = {
     type: 'Algorithm pattern',
     status: 'Interactive study',
     tags: ['recursion', 'subsets', 'combinations', 'permutations'],
-    problem: 'How can you list every combination?',
-    context: 'Make all subsets of [1, 2, 3], including the empty set.',
+    problem: 'How do you list every possible way to pick items from a set?',
+    context:
+      'Given the numbers 1, 2, and 3, list every group you can make by keeping or leaving out each number, including the empty group. Backtracking builds one group by making a choice, then undoes the choice to try the other option.',
     idea: 'Choose an item, explore what follows, then undo the choice and try another.',
     methods: [
       ['Subsets', 'Choose whether to include each item.'],
@@ -57,8 +60,9 @@ export const patternLessons = {
     type: 'Algorithm pattern',
     status: 'Interactive study',
     tags: ['greedy', 'stock', 'best time', 'maximum profit'],
-    problem: 'When should you buy and sell?',
-    context: 'Buy once and sell later. Find the best profit from these daily prices.',
+    problem: 'Given a list of daily stock prices, which day is best to buy and which to sell?',
+    context:
+      'You may buy on one day and sell on a later day. Find the largest profit possible. A greedy method makes the best choice it can at each step without looking back.',
     idea: 'Keep the cheapest price seen so far. Check today’s profit before moving on.',
     methods: [
       ['One-pass decisions', 'Keep only what earlier choices need for the next decision.'],
@@ -75,8 +79,9 @@ export const patternLessons = {
     type: 'Algorithm pattern',
     status: 'Interactive study',
     tags: ['interval', 'merge', 'overlap', 'schedule'],
-    problem: 'Which time blocks overlap?',
-    context: 'Combine overlapping reservations into the smallest set of time blocks.',
+    problem: 'How do you combine overlapping time slots into as few blocks as possible?',
+    context:
+      'A restaurant has reservations from 1 to 3 and from 2 to 6. They overlap, so together they fill one block, 1 to 6. Given every reservation, find the fewest blocks that cover the same times.',
     idea: 'Sort by start time. Extend the current block when the next one overlaps.',
     methods: [
       ['Merge intervals', 'Join overlapping ranges.'],
@@ -91,8 +96,9 @@ export const patternLessons = {
     type: 'Algorithm pattern',
     status: 'Interactive study',
     tags: ['binary', 'bits', 'xor', 'single number', 'mask'],
-    problem: 'Which number appears only once?',
-    context: 'Every other number appears twice. Find the one left over.',
+    problem: 'In a list where every number appears twice except one, how do you find the odd one out?',
+    context:
+      'In 4, 1, 2, 1, 2, the number 4 has no partner. XOR is an operation on the bits (the 0s and 1s) of a number, and it cancels out numbers that match. Combining every number with XOR leaves only the one without a pair.',
     idea: 'XOR cancels matching numbers. Combine every number to reveal the one without a pair.',
     methods: [
       ['XOR', 'Matching bits cancel when XOR is applied twice.'],

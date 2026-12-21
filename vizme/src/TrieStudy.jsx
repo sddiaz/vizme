@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CodeWorkbook from './CodeWorkbook';
 import ExplainTerms from './ExplainTerms';
+import { topics } from './topicCatalog';
 import { createTrieTrace, trieNodes, trieEdges, trieWords } from './trieTrace';
+const topic = topics.find((item) => item.id === 'tries');
+
 function TrieStudy() {
   const [prefix, setPrefix] = useState('te');
   const [stepIndex, setStepIndex] = useState(0);
@@ -34,8 +37,7 @@ function TrieStudy() {
         <div>
           <h1>Tries</h1>
           <p className="lede">
-            Example: When someone types “te”, find the saved words that begin with those letters. A
-            trie groups words by their shared prefixes.
+            <strong>{topic.problem}</strong> <ExplainTerms>{topic.context}</ExplainTerms>
           </p>
         </div>
         <div className="chapter-index" aria-hidden="true">
